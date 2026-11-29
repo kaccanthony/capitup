@@ -1,5 +1,5 @@
-import { ProtectedWorkspace } from "@/features/auth/protected-workspace";
+import { redirect } from "next/navigation";
 
 export default function Home() {
-  return <ProtectedWorkspace />;
+  redirect("/projects");
 }

@@ -1,10 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { getAuthorizationForClient } from "@/lib/auth/authorization";
+import { loginErrorPath } from "@/lib/auth/login-status";
+import { selectOAuthOrigin } from "@/lib/auth/oauth-origin";
 import { signInRequestSchema } from "@/lib/auth/schemas";
 import { safeInternalRedirect } from "@/lib/auth/redirects";
-import { getPublicEnvironment } from "@/lib/env/client";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 export type SignInFormState = {
@@ -31,7 +33,7 @@ export async function signInWithPassword(
     return { status: "unavailable" };
   }
 
-  const nextPath = safeInternalRedirect(parsed.data.next, "/");
+  const nextPath = safeInternalRedirect(parsed.data.next, "/projects");
   const { error } = await client.auth.signInWithPassword({
     email: parsed.data.email,
     password: parsed.data.password,
@@ -49,12 +51,25 @@ export async function signInWithPassword(
 }
 
 export async function startOAuthSignIn(formData: FormData) {
-  const client = await createServerSupabaseClient();
-  const appUrl = getPublicEnvironment().NEXT_PUBLIC_APP_URL;
-  if (!client || !appUrl) redirect("/login?status=unavailable");
+  const nextPath = safeInternalRedirect(
+    formData.get("next")?.toString(),
+    "/projects",
+  );
+  const requestHeaders = await headers();
+  const origin = selectOAuthOrigin({
+    requestOrigin: requestHeaders.get("origin"),
+    requestHost: requestHeaders.get("host"),
+    configuredAppUrl: process.env.NEXT_PUBLIC_APP_URL,
+    nodeEnv: process.env.NODE_ENV,
+    vercelEnv: process.env.VERCEL_ENV,
+    vercelUrl: process.env.VERCEL_URL,
+  });
+  if (!origin) redirect(loginErrorPath("redirect_mismatch", nextPath));
 
-  const nextPath = safeInternalRedirect(formData.get("next")?.toString(), "/");
-  const callbackUrl = new URL("/auth/callback", appUrl);
+  const client = await createServerSupabaseClient().catch(() => null);
+  if (!client) redirect(loginErrorPath("oauth_missing_client", nextPath));
+
+  const callbackUrl = new URL("/auth/callback", origin);
   callbackUrl.searchParams.set("next", nextPath);
   const { data, error } = await client.auth.signInWithOAuth({
     provider: "google",
@@ -62,7 +77,8 @@ export async function startOAuthSignIn(formData: FormData) {
       redirectTo: callbackUrl.toString(),
     },
   });
-  if (error || !data.url) redirect("/login?status=unavailable");
+  if (error || !data.url)
+    redirect(loginErrorPath("oauth_start_failed", nextPath));
   redirect(data.url);
 }
 

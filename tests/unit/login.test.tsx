@@ -1,6 +1,8 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LoginShell } from "@/features/auth/login-shell";
+import { parseLoginQueryStatus } from "@/lib/auth/login-status";
+import LoginPage from "@/app/login/page";
 
 vi.mock("@marsidev/react-turnstile", () => ({
   Turnstile: ({
@@ -82,6 +84,42 @@ describe("Phase 02 login shell", () => {
     expect(submit).toBeDisabled();
     expect(screen.getByRole("alert", { hidden: true })).toHaveTextContent(
       "Verification expired. Complete the check again.",
+    );
+  });
+
+  it("shows fixed OAuth guidance without rendering provider descriptions", () => {
+    const { rerender } = render(<LoginShell queryStatus="redirect_mismatch" />);
+    expect(document.getElementById("login-form-status")).toHaveTextContent(
+      "This site is not configured as a sign-in return address.",
+    );
+
+    rerender(<LoginShell queryStatus="oauth_exchange_failed" />);
+    expect(document.getElementById("login-form-status")).toHaveTextContent(
+      "We could not finish your sign-in session.",
+    );
+
+    rerender(
+      <LoginShell
+        queryStatus={parseLoginQueryStatus("provider-secret-description")}
+      />,
+    );
+    expect(document.body).not.toHaveTextContent("provider-secret-description");
+  });
+
+  it("passes only allowlisted query status and a safe next path to the login form", async () => {
+    const page = await LoginPage({
+      searchParams: Promise.resolve({
+        status: "oauth_provider_error",
+        next: "https://attacker.invalid/steal",
+      }),
+    });
+    render(page);
+
+    expect(document.getElementById("login-form-status")).toHaveTextContent(
+      "Google sign-in was canceled or declined.",
+    );
+    expect(document.querySelector('input[name="next"]')).toHaveValue(
+      "/projects",
     );
   });
 });

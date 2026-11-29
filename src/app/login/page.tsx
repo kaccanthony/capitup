@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { LoginShell } from "@/features/auth/login-shell";
+import { parseLoginQueryStatus } from "@/lib/auth/login-status";
+import { safeInternalRedirect } from "@/lib/auth/redirects";
 
 export const metadata: Metadata = {
   title: "Sign in",
@@ -9,8 +11,19 @@ export const metadata: Metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{
+    next?: string | string[];
+    status?: string | string[];
+  }>;
 }) {
-  const { next } = await searchParams;
-  return <LoginShell nextPath={next} />;
+  const { next, status } = await searchParams;
+  return (
+    <LoginShell
+      nextPath={safeInternalRedirect(
+        typeof next === "string" ? next : null,
+        "/projects",
+      )}
+      queryStatus={parseLoginQueryStatus(status)}
+    />
+  );
 }

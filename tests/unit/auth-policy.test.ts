@@ -117,4 +117,17 @@ describe("authentication redirect safety", () => {
     expect(safeInternalRedirect("//attacker.example/path")).toBe("/");
     expect(safeInternalRedirect("javascript:alert(1)")).toBe("/");
   });
+
+  it.each([
+    "/..//evil.example",
+    "/../..//evil.example",
+    "/a/..//evil.example",
+    "/%2e%2e//evil.example",
+    "/..\\//evil.example",
+  ])(
+    "rejects a path that canonicalizes to a network-path reference: %s",
+    (path) => {
+      expect(safeInternalRedirect(path, "/projects")).toBe("/projects");
+    },
+  );
 });

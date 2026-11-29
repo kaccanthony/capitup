@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
-import { AmbientBackground } from "@/components/capitup/ambient-background";
+import { EditorialCanvasBackground } from "@/components/capitup/EditorialCanvasBackground";
+import { VersionVisibilityToggle } from "@/components/capitup/version-visibility-toggle";
 
 const bodyFont = Inter({
   subsets: ["latin"],
@@ -33,10 +34,11 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-dvh bg-background text-foreground antialiased selection:bg-[var(--lavender)]/30 selection:text-[var(--canvas)]"
+        className="isolate min-h-dvh bg-background text-foreground antialiased selection:bg-[var(--lavender)]/30 selection:text-[var(--canvas)]"
       >
-        <AmbientBackground />
+        <EditorialCanvasBackground />
         {children}
+        <VersionVisibilityToggle />
       </body>
     </html>
   );

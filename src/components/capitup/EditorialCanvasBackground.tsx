@@ -1,0 +1,614 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { CSSProperties } from "react";
+
+type Point = { x: number; y: number };
+
+export type ViewportSafeZone = {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
+};
+
+export type ParticleNode = {
+  origin: Point;
+  zone: ViewportSafeZone;
+  depth: number;
+  phase: number;
+  speed: number;
+};
+
+type Curve = { from: Point; to: Point; c1: Point; c2: Point };
+
+export type GhostCursor = {
+  zone: ViewportSafeZone;
+  curve: Curve;
+  elapsed: number;
+  duration: number;
+  dwell: number;
+  rippleAt: number;
+};
+
+export type EditorialCanvasBackgroundProps = {
+  intensity?: "minimal" | "active";
+  accentHex?: string;
+  className?: string;
+};
+
+const GRID = 32;
+const TILE = GRID * 4;
+const RADIUS = 280;
+const MARKS = ["#", "@", "//", "*", "P", "+", "->", "[]"];
+const clamp = (value: number, min: number, max: number) =>
+  Math.max(min, Math.min(max, value));
+
+function safeAccent(value: string): string {
+  if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value)) return "#a78bfa";
+  if (value.length === 4)
+    return `#${[...value.slice(1)].map((digit) => digit + digit).join("")}`;
+  return value;
+}
+
+function safeZones(width: number, height: number): ViewportSafeZone[] {
+  const insetX = Math.min(24, width * 0.04);
+  const insetY = Math.min(24, height * 0.04);
+  const left = insetX;
+  const right = Math.max(left, width - insetX);
+  const top = insetY;
+  const bottom = Math.max(top, height - insetY);
+  const innerLeft = Math.max(left, width * 0.225 - 16);
+  const innerRight = Math.min(right, width * 0.775 + 16);
+  const innerTop = Math.max(top, height * 0.225 - 16);
+  const innerBottom = Math.min(bottom, height * 0.775 + 16);
+
+  return [
+    { minX: left, maxX: right, minY: top, maxY: innerTop },
+    { minX: left, maxX: right, minY: innerBottom, maxY: bottom },
+    { minX: left, maxX: innerLeft, minY: top, maxY: bottom },
+    { minX: innerRight, maxX: right, minY: top, maxY: bottom },
+  ];
+}
+
+function pointIn(zone: ViewportSafeZone): Point {
+  return {
+    x: zone.minX + Math.random() * (zone.maxX - zone.minX),
+    y: zone.minY + Math.random() * (zone.maxY - zone.minY),
+  };
+}
+
+function within(point: Point, zone: ViewportSafeZone): Point {
+  return {
+    x: clamp(point.x, zone.minX, zone.maxX),
+    y: clamp(point.y, zone.minY, zone.maxY),
+  };
+}
+
+function reproject(
+  point: Point,
+  from: ViewportSafeZone,
+  to: ViewportSafeZone,
+): Point {
+  const x =
+    from.maxX > from.minX
+      ? (point.x - from.minX) / (from.maxX - from.minX)
+      : 0.5;
+  const y =
+    from.maxY > from.minY
+      ? (point.y - from.minY) / (from.maxY - from.minY)
+      : 0.5;
+  return within(
+    {
+      x: to.minX + x * (to.maxX - to.minX),
+      y: to.minY + y * (to.maxY - to.minY),
+    },
+    to,
+  );
+}
+
+function curveBetween(from: Point, to: Point, zone: ViewportSafeZone): Curve {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  return {
+    from,
+    to,
+    c1: within(
+      {
+        x: from.x + dx * 0.3 + (Math.random() - 0.5) * 24,
+        y: from.y + dy * 0.3 + (Math.random() - 0.5) * 24,
+      },
+      zone,
+    ),
+    c2: within(
+      {
+        x: from.x + dx * 0.7 + (Math.random() - 0.5) * 24,
+        y: from.y + dy * 0.7 + (Math.random() - 0.5) * 24,
+      },
+      zone,
+    ),
+  };
+}
+
+function curvePoint(curve: Curve, t: number): Point {
+  const u = 1 - t;
+  return {
+    x:
+      u ** 3 * curve.from.x +
+      3 * u ** 2 * t * curve.c1.x +
+      3 * u * t ** 2 * curve.c2.x +
+      t ** 3 * curve.to.x,
+    y:
+      u ** 3 * curve.from.y +
+      3 * u ** 2 * t * curve.c1.y +
+      3 * u * t ** 2 * curve.c2.y +
+      t ** 3 * curve.to.y,
+  };
+}
+
+function editable(target: EventTarget | null): boolean {
+  if (!(target instanceof Element)) return false;
+  return (
+    Boolean(target.closest("input, textarea")) ||
+    Boolean(
+      target instanceof HTMLElement
+        ? target.isContentEditable
+        : target.parentElement?.isContentEditable,
+    )
+  );
+}
+
+export function EditorialCanvasBackground({
+  intensity = "active",
+  accentHex = "#a78bfa",
+  className,
+}: EditorialCanvasBackgroundProps) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const tokenRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const ghostRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const tokenCount = intensity === "minimal" ? 6 : 8;
+  const ghostCount = intensity === "minimal" ? 2 : 3;
+  const accent = safeAccent(accentHex);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!root || !canvas || !context) return;
+    const gridTile = document.createElement("canvas");
+    const tileContext = gridTile.getContext("2d");
+    if (!tileContext) return;
+
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const rgb = [1, 3, 5].map((index) =>
+      parseInt(accent.slice(index, index + 2), 16),
+    );
+    const color = (alpha: number) =>
+      `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+    let width = 1;
+    let height = 1;
+    let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+    let easedPointer = { ...pointer };
+    let scroll = window.scrollY;
+    let easedScroll = scroll;
+    let tokens: ParticleNode[] = [];
+    let ghosts: GhostCursor[] = [];
+    let frameId = 0;
+    let focusFrameId = 0;
+    let lastTime = 0;
+    let typing = false;
+    let opacity = 1;
+    let opacityFrom = 1;
+    let opacityTo = 1;
+    let opacityStart = 0;
+    let paintedPointer: Point | null = null;
+
+    const mark = (
+      target: CanvasRenderingContext2D,
+      x: number,
+      y: number,
+      alpha: number,
+      crosshair: boolean,
+    ) => {
+      if (crosshair) {
+        target.strokeStyle = color(alpha);
+        target.lineWidth = 0.7;
+        target.beginPath();
+        target.moveTo(x - 2.5, y);
+        target.lineTo(x + 2.5, y);
+        target.moveTo(x, y - 2.5);
+        target.lineTo(x, y + 2.5);
+        target.stroke();
+      } else {
+        target.fillStyle = color(alpha);
+        target.fillRect(x - 0.6, y - 0.6, 1.2, 1.2);
+      }
+    };
+
+    const eachWarpedPoint = (
+      visit: (
+        x: number,
+        y: number,
+        row: number,
+        column: number,
+        falloff: number,
+        distance: number,
+      ) => void,
+    ) => {
+      const firstRow = Math.max(
+        0,
+        Math.floor((easedPointer.y - RADIUS - GRID / 2) / GRID),
+      );
+      const firstColumn = Math.max(
+        0,
+        Math.floor((easedPointer.x - RADIUS - GRID / 2) / GRID),
+      );
+      for (
+        let row = firstRow, y = GRID / 2 + row * GRID;
+        y < easedPointer.y + RADIUS && y < height;
+        y += GRID, row++
+      ) {
+        for (
+          let column = firstColumn, x = GRID / 2 + column * GRID;
+          x < easedPointer.x + RADIUS && x < width;
+          x += GRID, column++
+        ) {
+          const distance = Math.hypot(x - easedPointer.x, y - easedPointer.y);
+          if (distance >= RADIUS) continue;
+          visit(x, y, row, column, (1 - distance / RADIUS) ** 2, distance);
+        }
+      }
+    };
+
+    const draw = () => {
+      const previous = paintedPointer;
+      if (
+        previous &&
+        Math.hypot(previous.x - easedPointer.x, previous.y - easedPointer.y) <
+          0.25
+      )
+        return;
+      const padding = RADIUS + 10;
+      const left = previous
+        ? Math.max(0, Math.min(previous.x, easedPointer.x) - padding)
+        : 0;
+      const top = previous
+        ? Math.max(0, Math.min(previous.y, easedPointer.y) - padding)
+        : 0;
+      const right = previous
+        ? Math.min(width, Math.max(previous.x, easedPointer.x) + padding)
+        : width;
+      const bottom = previous
+        ? Math.min(height, Math.max(previous.y, easedPointer.y) + padding)
+        : height;
+      paintedPointer = { ...easedPointer };
+
+      context.save();
+      context.beginPath();
+      context.rect(left, top, right - left, bottom - top);
+      context.clip();
+      context.clearRect(left, top, right - left, bottom - top);
+      for (let y = Math.floor(top / TILE) * TILE; y < bottom; y += TILE) {
+        for (let x = Math.floor(left / TILE) * TILE; x < right; x += TILE) {
+          context.drawImage(gridTile, x, y, TILE, TILE);
+        }
+      }
+      eachWarpedPoint((x, y) => context.clearRect(x - 3, y - 3, 6, 6));
+      const spotlight = context.createRadialGradient(
+        easedPointer.x,
+        easedPointer.y,
+        0,
+        easedPointer.x,
+        easedPointer.y,
+        RADIUS,
+      );
+      spotlight.addColorStop(0, color(intensity === "minimal" ? 0.035 : 0.065));
+      spotlight.addColorStop(1, color(0));
+      context.fillStyle = spotlight;
+      context.fillRect(left, top, right - left, bottom - top);
+      eachWarpedPoint((x, y, row, column, falloff, distance) => {
+        const displacement = 7 * falloff;
+        const px =
+          x + (distance ? ((x - easedPointer.x) / distance) * displacement : 0);
+        const py =
+          y + (distance ? ((y - easedPointer.y) / distance) * displacement : 0);
+        mark(
+          context,
+          px,
+          py,
+          0.11 + falloff * 0.08,
+          column % 4 === 0 && row % 4 === 0,
+        );
+      });
+      context.restore();
+    };
+
+    const place = (now: number, moving: boolean) => {
+      const parallax = clamp((easedScroll - scroll) * 0.02, -8, 8);
+      tokens.forEach((token, index) => {
+        const element = tokenRefs.current[index];
+        if (!element) return;
+        const wave = now * token.speed + token.phase;
+        const drift = moving ? 1 : 0;
+        const position = within(
+          {
+            x: token.origin.x + Math.sin(wave) * 10 * token.depth * drift,
+            y:
+              token.origin.y +
+              Math.cos(wave * 0.83) * 8 * token.depth * drift +
+              parallax * token.depth,
+          },
+          token.zone,
+        );
+        element.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
+      });
+      ghosts.forEach((ghost, index) => {
+        const element = ghostRefs.current[index];
+        if (!element) return;
+        const progress = clamp(ghost.elapsed / ghost.duration, 0, 1);
+        const eased = progress * progress * (3 - 2 * progress);
+        const position = within(curvePoint(ghost.curve, eased), ghost.zone);
+        element.style.transform = `translate3d(${position.x}px, ${position.y}px, 0)`;
+        const ripple = element.firstElementChild as HTMLElement | null;
+        if (ripple) {
+          const age = now - ghost.rippleAt;
+          const decay =
+            ghost.rippleAt && age >= 0 ? Math.max(0, 1 - age / 900) : 0;
+          ripple.style.opacity = String(decay * 0.45);
+          ripple.style.transform = `scale(${1 + (1 - decay) * 7})`;
+        }
+      });
+    };
+
+    const resize = () => {
+      width = Math.max(1, window.innerWidth);
+      height = Math.max(1, window.innerHeight);
+      root.dataset.tiny = String(width < 96 || height < 96);
+      const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      gridTile.width = Math.max(1, Math.round(TILE * dpr));
+      gridTile.height = Math.max(1, Math.round(TILE * dpr));
+      tileContext.setTransform(
+        gridTile.width / TILE,
+        0,
+        0,
+        gridTile.height / TILE,
+        0,
+        0,
+      );
+      for (let row = 0; row < 4; row++) {
+        for (let column = 0; column < 4; column++) {
+          mark(
+            tileContext,
+            GRID / 2 + column * GRID,
+            GRID / 2 + row * GRID,
+            0.11,
+            row === 0 && column === 0,
+          );
+        }
+      }
+      canvas.width = Math.max(1, Math.round(width * dpr));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      paintedPointer = null;
+      context.setTransform(
+        canvas.width / width,
+        0,
+        0,
+        canvas.height / height,
+        0,
+        0,
+      );
+      pointer = within(pointer, {
+        minX: 0,
+        maxX: width,
+        minY: 0,
+        maxY: height,
+      });
+      easedPointer = within(easedPointer, {
+        minX: 0,
+        maxX: width,
+        minY: 0,
+        maxY: height,
+      });
+      const zones = safeZones(width, height);
+      const previousTokens = tokens;
+      const previousGhosts = ghosts;
+      tokens = Array.from({ length: tokenCount }, (_, index) => {
+        const zone = zones[index % zones.length];
+        const previous = previousTokens[index];
+        return previous
+          ? {
+              ...previous,
+              zone,
+              origin: reproject(previous.origin, previous.zone, zone),
+            }
+          : {
+              origin: pointIn(zone),
+              zone,
+              depth: 0.45 + Math.random() * 0.55,
+              phase: Math.random() * Math.PI * 2,
+              speed: 0.00025 + Math.random() * 0.0003,
+            };
+      });
+      ghosts = Array.from({ length: ghostCount }, (_, index) => {
+        const zone = zones[index % zones.length];
+        const previous = previousGhosts[index];
+        if (previous) {
+          const map = (point: Point) => reproject(point, previous.zone, zone);
+          return {
+            ...previous,
+            zone,
+            curve: {
+              from: map(previous.curve.from),
+              to: map(previous.curve.to),
+              c1: map(previous.curve.c1),
+              c2: map(previous.curve.c2),
+            },
+          };
+        }
+        return {
+          zone,
+          curve: curveBetween(pointIn(zone), pointIn(zone), zone),
+          elapsed: 0,
+          duration: 12000 + Math.random() * 8000,
+          dwell: 0,
+          rippleAt: 0,
+        };
+      });
+      tokenRefs.current.forEach((element, index) => {
+        if (!element || !tokens[index]) return;
+        element.style.opacity = String(
+          (intensity === "minimal" ? 0.13 : 0.19) * tokens[index].depth,
+        );
+        element.style.filter = `blur(${(1 - tokens[index].depth) * 1.2}px)`;
+      });
+      place(lastTime, !motion.matches);
+      draw();
+      root.dataset.ready = "true";
+    };
+
+    const animate = (now: number) => {
+      const delta = lastTime ? Math.min(64, now - lastTime) : 16.67;
+      lastTime = now;
+      easedPointer.x += (pointer.x - easedPointer.x) * 0.07;
+      easedPointer.y += (pointer.y - easedPointer.y) * 0.07;
+      easedScroll += (scroll - easedScroll) * 0.07;
+      const opacityProgress = clamp((now - opacityStart) / 600, 0, 1);
+      opacity =
+        opacityFrom +
+        (opacityTo - opacityFrom) *
+          (opacityProgress * opacityProgress * (3 - 2 * opacityProgress));
+      root.style.opacity = String(opacity);
+      ghosts.forEach((ghost) => {
+        if (ghost.dwell > 0) {
+          ghost.dwell = Math.max(0, ghost.dwell - delta);
+          if (ghost.dwell === 0) {
+            ghost.curve = curveBetween(
+              ghost.curve.to,
+              pointIn(ghost.zone),
+              ghost.zone,
+            );
+            ghost.elapsed = 0;
+            ghost.duration = 12000 + Math.random() * 8000;
+          }
+        } else {
+          ghost.elapsed = Math.min(ghost.duration, ghost.elapsed + delta);
+          if (ghost.elapsed === ghost.duration) {
+            ghost.dwell = 700 + Math.random() * 600;
+            ghost.rippleAt = now;
+          }
+        }
+      });
+      place(now, true);
+      draw();
+      frameId = requestAnimationFrame(animate);
+    };
+
+    const stop = () => {
+      cancelAnimationFrame(frameId);
+      frameId = 0;
+      lastTime = 0;
+    };
+    const start = () => {
+      if (document.hidden || motion.matches || frameId) return;
+      opacityFrom = opacity;
+      opacityStart = performance.now();
+      frameId = requestAnimationFrame(animate);
+    };
+    const syncMotion = () => {
+      root.dataset.reducedMotion = String(motion.matches);
+      if (motion.matches || document.hidden) {
+        stop();
+        if (motion.matches) {
+          easedPointer = { x: width / 2, y: height / 2 };
+          opacity = typing ? 0.25 : 1;
+          root.style.opacity = String(opacity);
+          place(0, false);
+          draw();
+        }
+      } else {
+        start();
+      }
+    };
+    const syncFocus = () => {
+      const next = editable(document.activeElement);
+      if (next === typing) return;
+      typing = next;
+      opacityFrom = opacity;
+      opacityTo = typing ? 0.25 : 1;
+      opacityStart = performance.now();
+      if (motion.matches) {
+        opacity = opacityTo;
+        root.style.opacity = String(opacity);
+      }
+    };
+    const onFocusOut = () => {
+      cancelAnimationFrame(focusFrameId);
+      focusFrameId = requestAnimationFrame(syncFocus);
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      pointer = { x: event.clientX, y: event.clientY };
+    };
+    const onScroll = () => {
+      scroll = window.scrollY;
+    };
+
+    resize();
+    syncFocus();
+    window.addEventListener("pointermove", onPointerMove, { passive: true });
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", resize, { passive: true });
+    document.addEventListener("focusin", syncFocus);
+    document.addEventListener("focusout", onFocusOut);
+    document.addEventListener("visibilitychange", syncMotion);
+    motion.addEventListener("change", syncMotion);
+    syncMotion();
+
+    return () => {
+      stop();
+      cancelAnimationFrame(focusFrameId);
+      window.removeEventListener("pointermove", onPointerMove);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", resize);
+      document.removeEventListener("focusin", syncFocus);
+      document.removeEventListener("focusout", onFocusOut);
+      document.removeEventListener("visibilitychange", syncMotion);
+      motion.removeEventListener("change", syncMotion);
+    };
+  }, [accent, ghostCount, intensity, tokenCount]);
+
+  return (
+    <div
+      ref={rootRef}
+      className={`editorial-canvas-bg${className ? ` ${className}` : ""}`}
+      style={{ "--editorial-accent": accent } as CSSProperties}
+      aria-hidden="true"
+    >
+      <canvas ref={canvasRef} className="editorial-canvas-bg__canvas" />
+      {Array.from({ length: tokenCount }, (_, index) => (
+        <span
+          key={index}
+          ref={(element) => {
+            tokenRefs.current[index] = element;
+          }}
+          className="editorial-canvas-bg__token"
+        >
+          {MARKS[index]}
+        </span>
+      ))}
+      {Array.from({ length: ghostCount }, (_, index) => (
+        <span
+          key={index}
+          ref={(element) => {
+            ghostRefs.current[index] = element;
+          }}
+          className="editorial-canvas-bg__ghost"
+        >
+          <span className="editorial-canvas-bg__ripple" />
+        </span>
+      ))}
+    </div>
+  );
+}

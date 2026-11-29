@@ -12,6 +12,10 @@ import {
 import { BrandMark } from "@/components/capitup/brand-mark";
 import { Button } from "@/components/ui/button";
 import {
+  loginQueryMessages,
+  type LoginQueryStatus,
+} from "@/lib/auth/login-status";
+import {
   signInWithPassword,
   startOAuthSignIn,
   type SignInFormState,
@@ -29,12 +33,20 @@ const statusMessages: Record<SignInFormState["status"], string | null> = {
     "Sign-in is temporarily unavailable. Contact your workspace administrator.",
 };
 
-export function LoginShell({ nextPath = "/" }: { nextPath?: string }) {
+export function LoginShell({
+  nextPath = "/projects",
+  queryStatus = null,
+}: {
+  nextPath?: string;
+  queryStatus?: LoginQueryStatus | null;
+}) {
   const [state, action, pending] = useActionState(
     signInWithPassword,
     initialState,
   );
-  const statusMessage = statusMessages[state.status];
+  const statusMessage =
+    statusMessages[state.status] ??
+    (queryStatus ? loginQueryMessages[queryStatus] : null);
   const [captchaToken, setCaptchaToken] = useState("");
   const [captchaMessage, setCaptchaMessage] = useState("");
   const turnstileRef = useRef<TurnstileInstance>(null);

@@ -11,7 +11,12 @@ export function safeInternalRedirect(
   try {
     const url = new URL(candidate, internalOrigin);
 
-    if (url.origin !== internalOrigin || url.username || url.password) {
+    if (
+      url.origin !== internalOrigin ||
+      url.username ||
+      url.password ||
+      url.pathname.startsWith("//")
+    ) {
       return fallback;
     }
 

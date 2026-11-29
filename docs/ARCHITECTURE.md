@@ -94,9 +94,9 @@ Phase 02 adds an offline implementation of the authentication and organization-m
 - `supabase/migrations/20261024000100_phase_02_auth_membership.sql` is the version-controlled schema and policy source. It defines organizations, identity requirements, profiles, allowlist entries, memberships, role assignments, authentication security events, constraints, indexes, trusted functions, grants, and RLS.
 - `src/lib/supabase/browser.ts` creates a browser client from only the public URL and publishable/legacy anonymous key. `src/lib/supabase/server.ts` creates a request-scoped cookie client. `src/lib/supabase/service-role.ts` is an isolated `server-only` client used only after normal authentication/authorization to execute collaborative snapshot finalization; it is not a general data client.
 - `src/proxy.ts` refreshes Supabase session cookies and performs optimistic redirects. Page-level server authorization still calls `requireActiveMembership`; Proxy is not the trusted authorization boundary.
-- `/auth/callback` exchanges the provider code, invokes the transactional membership claim, rechecks current access, and redirects only to a validated internal path. `/access-denied` and the sign-in action use generic responses.
+- Google OAuth selects only the active development loopback origin or an exact configured production/preview origin. `/auth/callback` exchanges the provider code, invokes the transactional membership claim, rechecks current active access, and redirects only to a validated internal path. Known failures return fixed, non-provider error labels; the callback has no service-role membership activation path.
 - Organization administration is exposed only through server-only helpers backed by narrow SQL functions. The functions derive the actor from `auth.uid()`, require a current same-organization `org_admin`, and do not trust browser-supplied actor or organization claims.
-- Existing workspace routes remain fixture-only and do not implement project or caption behavior, but they now require an authenticated user with a current active membership.
+- `/` redirects to the DB-backed `/projects` workspace. Project routes retain their membership and RLS checks; the Phase 01 dashboard preview remains separate from the default landing page.
 - `src/types/database.ts` is migration-derived for the credential-free pass. It must be compared with Supabase-generated types after the migration is applied to an authorized development project.
 
 The offline dependency direction is:
@@ -108,7 +108,7 @@ organization administration helper -> active same-org admin check -> trusted RPC
 browser table access               -> explicit SELECT policy only; direct writes denied
 ```
 
-Google OAuth and Microsoft Azure OAuth are the selected primary institutional providers under A-021. The current email-link action is deployment-inactive scaffolding and must be replaced by those providers plus the deliberately disclosed email/password fallback before hosted authentication is enabled. Approved domains, role-display rules, and hosted abuse controls remain open decisions.
+Google OAuth is the sole supported OAuth provider under A-021. A deliberately disclosed email/password fallback uses the same membership checks. A matching email domain alone never grants access; the exact allowlist and current membership determine authorization. Hosted provider configuration and abuse-control verification remain separate work.
 
 ## Phase 03 offline projects and content boundary
 
@@ -158,7 +158,7 @@ Project assignments are temporal and separately auditable. Workflow instances ar
 4. The immutable auth subject is bound to the membership record.
 5. Every request re-evaluates active membership, temporal assignments, and applicable roles through RLS and trusted server policy.
 
-The exact provider, institutional domain, and fallback method are open decisions.
+Google OAuth and the disclosed email/password fallback are selected under A-021; provider identity alone does not grant membership.
 
 ### Draft, submit, and approve
 

@@ -44,7 +44,8 @@ export function classifyMembershipAccess({
   }
 
   const activeMembership = memberships.find(
-    (membership) => membership.membership_status === "active",
+    (membership) =>
+      membership.membership_status === "active" && membership.is_active,
   );
 
   if (activeMembership) {
