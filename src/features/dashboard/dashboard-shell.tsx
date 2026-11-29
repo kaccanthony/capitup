@@ -862,128 +862,108 @@ function AccessibleContent({
 function AuthenticatedDashboard({
   view,
   data,
-  sessionControls,
 }: Extract<DashboardShellProps, { mode: "authenticated" }>) {
   const title = authenticatedTitles[view];
 
   return (
-    <div className="app-background">
-      <a className="skip-link" href="#main-content">
-        Skip to workspace
-      </a>
-      <NotificationCenter />
-      <div className="app-frame app-frame-authenticated">
-        <PrimaryNavigation view={view} />
-        <div className="workspace-column">
-          <header className="dashboard-header">
-            <div className="mobile-brand">
-              <BrandMark />
-            </div>
-            <div className="flex flex-wrap items-end justify-between gap-6">
-              <div>
-                <p className="eyebrow">
-                  {data.kind === "ready"
-                    ? data.organizationName
-                    : "Authorized workspace"}
-                </p>
-                <h1 id="dashboard-title" className="dashboard-title">
-                  {view === "overview" && data.kind === "ready"
-                    ? `Welcome, ${data.displayName}.`
-                    : title}
-                </h1>
-                <p className="mt-3 text-sm text-[var(--text-secondary)]">
-                  Projects and captions available to your current membership.
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                {sessionControls}
-                {data.kind === "ready" && data.canCreateProject && (
-                  <Link className="auth-workspace-action" href="/projects/new">
-                    New project
-                  </Link>
-                )}
-                {data.kind === "ready" && data.createContentProjectId && (
-                  <Link
-                    className="auth-workspace-action"
-                    href={`/projects/${data.createContentProjectId}/content/new`}
-                  >
-                    New caption
-                  </Link>
-                )}
-              </div>
-            </div>
-          </header>
-          <main
-            id="main-content"
-            aria-labelledby="dashboard-title"
-            className="dashboard-main space-y-5"
-          >
-            {data.kind === "error" ? (
-              <section className="surface-panel" role="alert">
-                <h2 className="text-xl font-semibold">Workspace unavailable</h2>
-                <p className="mt-3 text-sm text-[var(--text-secondary)]">
-                  We could not load your workspace data. Refresh the page or try
-                  again later.
-                </p>
-              </section>
-            ) : (
-              <>
-                {view === "overview" && (
-                  <section
-                    className="surface-panel"
-                    aria-label="Workspace totals"
-                  >
-                    <dl className="flex flex-wrap gap-8">
-                      <div>
-                        <dt className="text-sm text-[var(--text-secondary)]">
-                          Accessible projects
-                        </dt>
-                        <dd className="text-2xl font-semibold">
-                          {data.projectCount}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-sm text-[var(--text-secondary)]">
-                          Accessible captions
-                        </dt>
-                        <dd className="text-2xl font-semibold">
-                          {data.contentCount}
-                        </dd>
-                      </div>
-                    </dl>
-                  </section>
-                )}
-                {(view === "overview" || view === "projects") && (
-                  <AccessibleProjects projects={data.projects} />
-                )}
-                {(view === "overview" || view === "captions") && (
-                  <AccessibleContent
-                    title="Recent caption updates"
-                    emptyMessage="No accessible captions yet."
-                    items={data.recentContent}
-                  />
-                )}
-                {view === "calendar" && (
-                  <AccessibleContent
-                    title={`Upcoming dated captions (${data.scheduledCount})`}
-                    emptyMessage="No upcoming dated captions are available."
-                    items={data.scheduledContent}
-                    dateField="scheduledAt"
-                  />
-                )}
-                {view === "archive" && (
-                  <AccessibleContent
-                    title={`Archived captions (${data.archivedCount})`}
-                    emptyMessage="No archived captions are available."
-                    items={data.archivedContent}
-                  />
-                )}
-              </>
+    <div>
+      <header className="dashboard-header">
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="eyebrow">
+              {data.kind === "ready"
+                ? data.organizationName
+                : "Authorized workspace"}
+            </p>
+            <h1 id="dashboard-title" className="dashboard-title">
+              {title}
+            </h1>
+            <p className="mt-3 text-sm text-[var(--text-secondary)]">
+              Projects and captions available to your current membership.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            {data.kind === "ready" && data.canCreateProject && (
+              <Link className="auth-workspace-action" href="/projects/new">
+                New project
+              </Link>
             )}
-          </main>
+            {data.kind === "ready" && data.createContentProjectId && (
+              <Link
+                className="auth-workspace-action"
+                href={`/projects/${data.createContentProjectId}/content/new`}
+              >
+                New caption
+              </Link>
+            )}
+          </div>
         </div>
-      </div>
-      <MobileNavigation view={view} />
+      </header>
+      <main
+        id="main-content"
+        aria-labelledby="dashboard-title"
+        className="dashboard-main space-y-5"
+      >
+        {data.kind === "error" ? (
+          <section className="surface-panel" role="alert">
+            <h2 className="text-xl font-semibold">Workspace unavailable</h2>
+            <p className="mt-3 text-sm text-[var(--text-secondary)]">
+              We could not load your workspace data. Refresh the page or try
+              again later.
+            </p>
+          </section>
+        ) : (
+          <>
+            {view === "overview" && (
+              <section className="surface-panel" aria-label="Workspace totals">
+                <dl className="flex flex-wrap gap-8">
+                  <div>
+                    <dt className="text-sm text-[var(--text-secondary)]">
+                      Accessible projects
+                    </dt>
+                    <dd className="text-2xl font-semibold">
+                      {data.projectCount}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm text-[var(--text-secondary)]">
+                      Accessible captions
+                    </dt>
+                    <dd className="text-2xl font-semibold">
+                      {data.contentCount}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+            )}
+            {(view === "overview" || view === "projects") && (
+              <AccessibleProjects projects={data.projects} />
+            )}
+            {(view === "overview" || view === "captions") && (
+              <AccessibleContent
+                title="Recent caption updates"
+                emptyMessage="No accessible captions yet."
+                items={data.recentContent}
+              />
+            )}
+            {view === "calendar" && (
+              <AccessibleContent
+                title={`Upcoming dated captions (${data.scheduledCount})`}
+                emptyMessage="No upcoming dated captions are available."
+                items={data.scheduledContent}
+                dateField="scheduledAt"
+              />
+            )}
+            {view === "archive" && (
+              <AccessibleContent
+                title={`Archived captions (${data.archivedCount})`}
+                emptyMessage="No archived captions are available."
+                items={data.archivedContent}
+              />
+            )}
+          </>
+        )}
+      </main>
     </div>
   );
 }

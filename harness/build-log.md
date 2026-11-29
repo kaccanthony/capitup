@@ -631,3 +631,10 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Added a neutral root loading state so pending protected routes do not stream fixture markup. Set the root icon metadata to the existing `/brand/capitup.png` asset.
 - Focused Vitest passed: 7 files, 24 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. No authenticated browser session or hosted database was used, so live RLS results were not verified. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
 
+## 2026-11-30 - Persistent workspace and kinetic canvas
+
+- Grouped protected workspace routes under one guarded layout so navigation, role greeting, and ambient root persist during sibling route changes. Each route has a content-only loading skeleton. The greeting derives from active organization roles, with specific titles including Executive ahead of generic Organization Admin.
+- Added bounded orb physics, local canvas redraw, curved neighbor threads, and empty-space shockwaves to the existing grid scene. Interactive controls remain unaffected; reduced motion and hidden tabs stop the loop.
+- Focused Vitest passed: 10 files, 42 tests. `bun run typecheck`, `bun run build`, touched-file ESLint/Prettier, and `git diff --check` passed. The build retained the same public workspace URL paths. A local `/login` browser capture showed the orb scene; computed state reported 18 orbs, 8 cards, 3 ghost cursors, two HiDPI canvas layers, and pointer-events none. Direct `/overview` without a session redirected to `/login?next=%2Foverview`, so an authenticated transition was not visually observed.
+- A separate three-file project/auth test run passed 14 of 15 tests. The taxonomy-seed assertion in `projects-security-boundary.test.ts` failed on migration text; that migration was unchanged by this task. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
+

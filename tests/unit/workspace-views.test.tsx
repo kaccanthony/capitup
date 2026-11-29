@@ -1,10 +1,12 @@
 import { render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+vi.mock("next/navigation", () => ({ usePathname: () => "/projects" }));
 import {
   DashboardShell,
   type WorkspaceView,
 } from "@/features/dashboard/dashboard-shell";
 import { ProjectWorkspace } from "@/features/projects/project-workspace";
+import { WorkspaceFrame } from "@/features/dashboard/workspace-frame";
 
 describe("Phase 01 route-level workspace previews", () => {
   it("keeps the Overview sample notice and active navigation state", () => {
@@ -77,13 +79,15 @@ describe("Phase 01 route-level workspace previews", () => {
 
   it("links Overview to its protected route in both project navs while Projects stays active", () => {
     render(
-      <ProjectWorkspace
-        eyebrow="Projects"
-        title="Projects"
-        description="Fixture"
-      >
-        Project content
-      </ProjectWorkspace>,
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <ProjectWorkspace
+          eyebrow="Projects"
+          title="Projects"
+          description="Fixture"
+        >
+          Project content
+        </ProjectWorkspace>
+      </WorkspaceFrame>,
     );
 
     for (const name of ["Primary navigation", "Mobile navigation"]) {

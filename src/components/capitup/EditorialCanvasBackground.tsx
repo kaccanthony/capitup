@@ -2,6 +2,12 @@
 
 import { useEffect, useRef } from "react";
 import type { CSSProperties } from "react";
+import {
+  advancePhysics,
+  type FloatingCard,
+  type PhysicsOrb,
+  type ShockwavePulse,
+} from "./editorial-physics";
 
 type Point = { x: number; y: number };
 
@@ -179,17 +185,22 @@ export function EditorialCanvasBackground({
 }: EditorialCanvasBackgroundProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const physicsCanvasRef = useRef<HTMLCanvasElement>(null);
   const tokenRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const ghostRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const tokenCount = intensity === "minimal" ? 8 : 10;
+  const tokenCount = intensity === "minimal" ? 6 : 8;
   const ghostCount = intensity === "minimal" ? 2 : 3;
+  const orbCount = intensity === "minimal" ? 14 : 18;
   const accent = safeAccent(accentHex);
 
   useEffect(() => {
     const root = rootRef.current;
     const canvas = canvasRef.current;
     const context = canvas?.getContext("2d");
-    if (!root || !canvas || !context) return;
+    const physicsCanvas = physicsCanvasRef.current;
+    const physicsContext = physicsCanvas?.getContext("2d");
+    if (!root || !canvas || !context || !physicsCanvas || !physicsContext)
+      return;
     const gridTile = document.createElement("canvas");
     const tileContext = gridTile.getContext("2d");
     if (!tileContext) return;
@@ -207,8 +218,16 @@ export function EditorialCanvasBackground({
     const pointerVelocity = { x: 0, y: 0 };
     let scroll = window.scrollY;
     let easedScroll = scroll;
-    let tokens: ParticleNode[] = [];
+    let tokens: FloatingCard[] = [];
     let ghosts: GhostCursor[] = [];
+    let orbs: PhysicsOrb[] = [];
+    let pulses: ShockwavePulse[] = [];
+    let physicsRects: Array<{
+      x: number;
+      y: number;
+      width: number;
+      height: number;
+    }> = [];
     let frameId = 0;
     let focusFrameId = 0;
     let lastTime = 0;
@@ -345,6 +364,84 @@ export function EditorialCanvasBackground({
       context.restore();
     };
 
+    const drawPhysics = () => {
+      for (const rect of physicsRects)
+        physicsContext.clearRect(rect.x, rect.y, rect.width, rect.height);
+      physicsRects = [];
+      for (let first = 0; first < orbs.length; first++) {
+        for (let second = first + 1; second < orbs.length; second++) {
+          const a = orbs[first];
+          const b = orbs[second];
+          const distance = Math.hypot(a.x - b.x, a.y - b.y);
+          if (distance >= 160) continue;
+          const midX = (a.x + b.x) / 2;
+          const midY = (a.y + b.y) / 2 - Math.min(18, distance * 0.1);
+          physicsContext.strokeStyle = color((1 - distance / 160) * 0.12);
+          physicsContext.lineWidth = 0.75;
+          physicsContext.beginPath();
+          physicsContext.moveTo(a.x, a.y);
+          physicsContext.quadraticCurveTo(midX, midY, b.x, b.y);
+          physicsContext.stroke();
+          const left = Math.min(a.x, b.x, midX) - 3;
+          const top = Math.min(a.y, b.y, midY) - 3;
+          physicsRects.push({
+            x: left,
+            y: top,
+            width: Math.max(a.x, b.x, midX) - left + 3,
+            height: Math.max(a.y, b.y, midY) - top + 3,
+          });
+        }
+      }
+      for (const orb of orbs) {
+        const radius = orb.radius;
+        physicsContext.save();
+        physicsContext.translate(orb.x, orb.y);
+        physicsContext.scale(1 + orb.squash, 1 - orb.squash * 0.35);
+        const fill = physicsContext.createRadialGradient(
+          -radius * 0.25,
+          -radius * 0.25,
+          0,
+          0,
+          0,
+          radius,
+        );
+        fill.addColorStop(0, `rgba(250,223,102,${0.08 * orb.depth})`);
+        fill.addColorStop(0.45, color(0.12 * orb.depth));
+        fill.addColorStop(1, "rgba(8,9,13,0.03)");
+        physicsContext.fillStyle = fill;
+        physicsContext.strokeStyle = color(0.22 * orb.depth);
+        physicsContext.lineWidth = 1;
+        physicsContext.beginPath();
+        physicsContext.arc(0, 0, radius, 0, Math.PI * 2);
+        physicsContext.fill();
+        physicsContext.stroke();
+        physicsContext.restore();
+        const padding = radius * 1.4 + 3;
+        physicsRects.push({
+          x: orb.x - padding,
+          y: orb.y - padding,
+          width: padding * 2,
+          height: padding * 2,
+        });
+      }
+      for (const pulse of pulses) {
+        const radius = (pulse.age / pulse.duration) * 460;
+        physicsContext.strokeStyle = color(
+          (1 - pulse.age / pulse.duration) * 0.2,
+        );
+        physicsContext.lineWidth = 1.5;
+        physicsContext.beginPath();
+        physicsContext.arc(pulse.x, pulse.y, radius, 0, Math.PI * 2);
+        physicsContext.stroke();
+        physicsRects.push({
+          x: pulse.x - radius - 3,
+          y: pulse.y - radius - 3,
+          width: radius * 2 + 6,
+          height: radius * 2 + 6,
+        });
+      }
+    };
+
     const place = (now: number, moving: boolean) => {
       const parallax = clamp((scroll - easedScroll) * 0.025, -10, 10);
       tokens.forEach((token, index) => {
@@ -412,6 +509,19 @@ export function EditorialCanvasBackground({
       canvas.height = Math.max(1, Math.round(height * dpr));
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
+      physicsCanvas.width = canvas.width;
+      physicsCanvas.height = canvas.height;
+      physicsCanvas.style.width = `${width}px`;
+      physicsCanvas.style.height = `${height}px`;
+      physicsContext.setTransform(
+        physicsCanvas.width / width,
+        0,
+        0,
+        physicsCanvas.height / height,
+        0,
+        0,
+      );
+      physicsRects = [];
       paintedPointer = null;
       context.setTransform(
         canvas.width / width,
@@ -436,6 +546,51 @@ export function EditorialCanvasBackground({
       const zones = safeZones(width, height);
       const previousTokens = tokens;
       const previousGhosts = ghosts;
+      const previousOrbs = orbs;
+      orbs = Array.from({ length: orbCount }, (_, index) => {
+        const zone = zones[index % zones.length];
+        const previous = previousOrbs[index];
+        const maxRadius = Math.max(
+          1,
+          Math.min(zone.maxX - zone.minX, zone.maxY - zone.minY) / 2 - 2,
+        );
+        const radius = Math.min(12 + (index % 6) * 10 + (index % 3), maxRadius);
+        const seeded = {
+          x:
+            zone.minX +
+            (((index * 37 + 11) % 97) / 97) * (zone.maxX - zone.minX),
+          y:
+            zone.minY +
+            (((index * 53 + 23) % 89) / 89) * (zone.maxY - zone.minY),
+        };
+        const position = previous
+          ? reproject({ x: previous.x, y: previous.y }, previous.zone, zone)
+          : seeded;
+        return {
+          x: clamp(
+            position.x,
+            Math.min(zone.maxX, zone.minX + radius),
+            Math.max(
+              Math.min(zone.maxX, zone.minX + radius),
+              zone.maxX - radius,
+            ),
+          ),
+          y: clamp(
+            position.y,
+            Math.min(zone.maxY, zone.minY + radius),
+            Math.max(
+              Math.min(zone.maxY, zone.minY + radius),
+              zone.maxY - radius,
+            ),
+          ),
+          vx: previous?.vx ?? Math.sin(index * 2.4) * 0.65,
+          vy: previous?.vy ?? Math.cos(index * 1.7) * 0.65,
+          radius,
+          zone,
+          squash: previous?.squash ?? 0,
+          depth: 0.65 + (index % 4) * 0.1,
+        };
+      });
       tokens = Array.from({ length: tokenCount }, (_, index) => {
         const zone = zones[index % zones.length];
         const previous = previousTokens[index];
@@ -487,6 +642,8 @@ export function EditorialCanvasBackground({
       });
       place(lastTime, !motion.matches);
       draw();
+      drawPhysics();
+      root.dataset.orbCount = String(orbs.length);
       root.dataset.ready = "true";
     };
 
@@ -526,8 +683,16 @@ export function EditorialCanvasBackground({
           }
         }
       });
+      pulses = advancePhysics(
+        orbs,
+        easedPointer,
+        pulses,
+        delta,
+        typing ? 0.25 : 1,
+      );
       place(now, true);
       draw();
+      drawPhysics();
       frameId = requestAnimationFrame(animate);
     };
 
@@ -548,10 +713,11 @@ export function EditorialCanvasBackground({
         stop();
         if (motion.matches) {
           easedPointer = { x: width / 2, y: height / 2 };
-          opacity = typing ? 0.35 : 1;
+          opacity = typing ? 0.6 : 1;
           root.style.opacity = String(opacity);
           place(0, false);
           draw();
+          drawPhysics();
         }
       } else {
         start();
@@ -562,7 +728,8 @@ export function EditorialCanvasBackground({
       if (next === typing) return;
       typing = next;
       opacityFrom = opacity;
-      opacityTo = typing ? 0.35 : 1;
+      opacityTo = typing ? 0.6 : 1;
+      root.dataset.physicsSpeed = typing ? "0.25" : "1";
       opacityStart = performance.now();
       if (motion.matches) {
         opacity = opacityTo;
@@ -576,6 +743,23 @@ export function EditorialCanvasBackground({
     const onPointerMove = (event: PointerEvent) => {
       pointer = { x: event.clientX, y: event.clientY };
     };
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target;
+      if (motion.matches || document.hidden || !(target instanceof Element))
+        return;
+      if (
+        target.closest(
+          'a, button, input, textarea, select, option, label, summary, [contenteditable], [role="button"], [role="link"], [role="checkbox"], [role="tab"], [role="switch"], [role="menuitem"]',
+        )
+      )
+        return;
+      pulses.push({
+        x: event.clientX,
+        y: event.clientY,
+        age: 0,
+        duration: 850,
+      });
+    };
     const onScroll = () => {
       scroll = window.scrollY;
     };
@@ -583,6 +767,7 @@ export function EditorialCanvasBackground({
     resize();
     syncFocus();
     window.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerdown", onPointerDown, { passive: true });
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", resize, { passive: true });
     document.addEventListener("focusin", syncFocus);
@@ -595,6 +780,7 @@ export function EditorialCanvasBackground({
       stop();
       cancelAnimationFrame(focusFrameId);
       window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerdown", onPointerDown);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", resize);
       document.removeEventListener("focusin", syncFocus);
@@ -602,7 +788,7 @@ export function EditorialCanvasBackground({
       document.removeEventListener("visibilitychange", syncMotion);
       motion.removeEventListener("change", syncMotion);
     };
-  }, [accent, ghostCount, intensity, tokenCount]);
+  }, [accent, ghostCount, intensity, tokenCount, orbCount]);
 
   return (
     <div
@@ -612,6 +798,7 @@ export function EditorialCanvasBackground({
       aria-hidden="true"
     >
       <canvas ref={canvasRef} className="editorial-canvas-bg__canvas" />
+      <canvas ref={physicsCanvasRef} className="editorial-canvas-bg__physics" />
       {Array.from({ length: tokenCount }, (_, index) => (
         <span
           key={index}

@@ -26,7 +26,7 @@ describe("authenticated dashboard", () => {
     );
 
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
-      "member@example.org",
+      "Overview",
     );
     const totals = screen.getByRole("region", { name: "Workspace totals" });
     expect(within(totals).getAllByText("0")).toHaveLength(2);

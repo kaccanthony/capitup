@@ -12,7 +12,7 @@ vi.mock("@/features/dashboard/data", () => ({
   getDashboardData: loadData,
 }));
 
-import OverviewPage, { metadata } from "@/app/overview/page";
+import OverviewPage, { metadata } from "@/app/(workspace)/overview/page";
 import { ProtectedWorkspace } from "@/features/auth/protected-workspace";
 import { DashboardShell } from "@/features/dashboard/dashboard-shell";
 import { isProtectedApplicationPath } from "@/lib/supabase/proxy";

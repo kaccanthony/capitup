@@ -1257,6 +1257,11 @@ a.nav-item:hover {
 .editorial-canvas-bg__canvas {
   display: block;
 }
+.editorial-canvas-bg__physics {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 .editorial-canvas-bg__token,
 .editorial-canvas-bg__ghost {
   position: absolute;
@@ -1326,7 +1331,8 @@ a.nav-item:hover {
   transform-origin: center;
 }
 .editorial-canvas-bg[data-tiny="true"] .editorial-canvas-bg__token,
-.editorial-canvas-bg[data-tiny="true"] .editorial-canvas-bg__ghost {
+.editorial-canvas-bg[data-tiny="true"] .editorial-canvas-bg__ghost,
+.editorial-canvas-bg[data-tiny="true"] .editorial-canvas-bg__physics {
   display: none;
 }
 

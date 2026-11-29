@@ -20,6 +20,16 @@ const context = {
   strokeStyle: "",
   lineWidth: 0,
 };
+const physicsContext = {
+  ...context,
+  clearRect: vi.fn(),
+  createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+  quadraticCurveTo: vi.fn(),
+  translate: vi.fn(),
+  scale: vi.fn(),
+  arc: vi.fn(),
+  fill: vi.fn(),
+};
 
 let reduced = false;
 let frameId = 0;
@@ -43,7 +53,11 @@ beforeEach(() => {
   context.createRadialGradient.mockClear();
 
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
-    () => context as unknown as CanvasRenderingContext2D,
+    function (this: HTMLCanvasElement) {
+      return (this.classList.contains("editorial-canvas-bg__physics")
+        ? physicsContext
+        : context) as unknown as CanvasRenderingContext2D;
+    },
   );
   vi.stubGlobal("matchMedia", (query: string) => ({
     matches: query.includes("reduce") ? reduced : false,
@@ -93,8 +107,10 @@ describe("EditorialCanvasBackground", () => {
 
     expect(root).toHaveAttribute("aria-hidden", "true");
     expect(root.querySelector("canvas")).toBeInTheDocument();
+    expect(root.querySelectorAll("canvas")).toHaveLength(2);
+    expect(root.dataset.orbCount).toBe("14");
     expect(root.querySelectorAll(".editorial-canvas-bg__token")).toHaveLength(
-      8,
+      6,
     );
     expect(root.querySelectorAll(".editorial-canvas-bg__ghost")).toHaveLength(
       2,
@@ -109,8 +125,9 @@ describe("EditorialCanvasBackground", () => {
     const root = rootOf(container);
 
     expect(root.style.getPropertyValue("--editorial-accent")).toBe("#aabbcc");
+    expect(root.dataset.orbCount).toBe("18");
     expect(root.querySelectorAll(".editorial-canvas-bg__token")).toHaveLength(
-      10,
+      8,
     );
     expect(root.querySelectorAll(".editorial-canvas-bg__ghost")).toHaveLength(
       3,
@@ -159,12 +176,14 @@ describe("EditorialCanvasBackground", () => {
 
     input.focus();
     fireEvent.focusIn(input, { bubbles: true });
-    expect(root.style.opacity).toBe("0.35");
+    expect(root.style.opacity).toBe("0.6");
+    expect(root.dataset.physicsSpeed).toBe("0.25");
 
     input.blur();
     fireEvent.focusOut(input, { bubbles: true });
     flushFrames();
     expect(root.style.opacity).toBe("1");
+    expect(root.dataset.physicsSpeed).toBe("1");
     input.remove();
   });
 
@@ -181,7 +200,7 @@ describe("EditorialCanvasBackground", () => {
 
     child.focus();
     fireEvent.focusIn(child);
-    expect(rootOf(container).style.opacity).toBe("0.35");
+    expect(rootOf(container).style.opacity).toBe("0.6");
     editor.remove();
   });
 
@@ -256,7 +275,7 @@ describe("EditorialCanvasBackground", () => {
     const artifacts = rootOf(container).querySelectorAll<HTMLElement>(
       ".editorial-canvas-bg__token, .editorial-canvas-bg__ghost",
     );
-    expect(artifacts).toHaveLength(13);
+    expect(artifacts).toHaveLength(11);
     for (const artifact of artifacts) {
       const { x, y } = positionOf(artifact);
       expect(x).toBeGreaterThanOrEqual(0);
@@ -298,5 +317,28 @@ describe("EditorialCanvasBackground", () => {
       }
     }
     Reflect.deleteProperty(document, "hidden");
+  });
+
+  it("adds a shockwave only for empty-space clicks without intercepting controls", () => {
+    render(<EditorialCanvasBackground />);
+    const button = document.createElement("button");
+    const editor = document.createElement("div");
+    editor.setAttribute("contenteditable", "true");
+    document.body.appendChild(button);
+    document.body.appendChild(editor);
+    physicsContext.arc.mockClear();
+    fireEvent.pointerDown(button, { clientX: 100, clientY: 100 });
+    flushFrames();
+    const controlArcs = physicsContext.arc.mock.calls.length;
+    physicsContext.arc.mockClear();
+    fireEvent.pointerDown(editor, { clientX: 100, clientY: 100 });
+    flushFrames();
+    expect(physicsContext.arc.mock.calls.length).toBe(controlArcs);
+    physicsContext.arc.mockClear();
+    fireEvent.pointerDown(document.body, { clientX: 100, clientY: 100 });
+    flushFrames();
+    expect(physicsContext.arc.mock.calls.length).toBeGreaterThan(controlArcs);
+    button.remove();
+    editor.remove();
   });
 });
