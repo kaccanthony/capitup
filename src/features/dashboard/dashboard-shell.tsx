@@ -23,6 +23,11 @@ import {
 import { BrandMark } from "@/components/capitup/brand-mark";
 import { Button } from "@/components/ui/button";
 import { NotificationCenter } from "@/features/notifications/notification-center";
+import type {
+  DashboardContent,
+  DashboardData,
+  DashboardProject,
+} from "@/features/dashboard/data";
 
 type NavigationItem = {
   view: WorkspaceView;
@@ -340,7 +345,7 @@ function DashboardHeader({
           >
             <Search aria-hidden="true" className="size-4" />
           </button>
-          <Button size="lg">
+          <Button size="lg" disabled>
             <PenLine aria-hidden="true" data-icon="inline-start" />
             New caption
           </Button>
@@ -748,13 +753,247 @@ function AssistantRail() {
   );
 }
 
-export function DashboardShell({
-  view = "overview",
-  sessionControls,
+type DashboardShellProps =
+  | {
+      mode: "preview";
+      view?: WorkspaceView;
+      sessionControls?: ReactNode;
+    }
+  | {
+      mode: "authenticated";
+      view: WorkspaceView;
+      data: DashboardData;
+      sessionControls?: ReactNode;
+    };
+
+const authenticatedTitles: Record<WorkspaceView, string> = {
+  overview: "Overview",
+  captions: "Captions",
+  projects: "Projects",
+  calendar: "Calendar",
+  archive: "Archive",
+};
+
+function displayDate(value: string) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Date unavailable"
+    : new Intl.DateTimeFormat("en-US", {
+        dateStyle: "medium",
+        timeZone: "Asia/Manila",
+      }).format(date);
+}
+
+function AccessibleProjects({ projects }: { projects: DashboardProject[] }) {
+  return (
+    <section
+      className="surface-panel"
+      aria-labelledby="accessible-projects-title"
+    >
+      <h2 id="accessible-projects-title" className="text-xl font-semibold">
+        Accessible projects
+      </h2>
+      {projects.length === 0 ? (
+        <p className="mt-3 text-sm text-[var(--text-secondary)]">
+          No accessible projects yet.
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <Link
+                className="text-sm font-semibold text-[var(--lavender-soft)] hover:text-white"
+                href={`/projects/${project.id}`}
+              >
+                {project.title}
+              </Link>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Updated {displayDate(project.updatedAt)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AccessibleContent({
+  title,
+  emptyMessage,
+  items,
+  dateField = "updatedAt",
 }: {
-  view?: WorkspaceView;
-  sessionControls?: ReactNode;
+  title: string;
+  emptyMessage: string;
+  items: DashboardContent[];
+  dateField?: "updatedAt" | "scheduledAt";
 }) {
+  return (
+    <section className="surface-panel" aria-label={title}>
+      <h2 className="text-xl font-semibold">{title}</h2>
+      {items.length === 0 ? (
+        <p className="mt-3 text-sm text-[var(--text-secondary)]">
+          {emptyMessage}
+        </p>
+      ) : (
+        <ul className="mt-4 space-y-3">
+          {items.map((item) => (
+            <li key={item.id}>
+              <Link
+                className="text-sm font-semibold text-[var(--lavender-soft)] hover:text-white"
+                href={`/projects/${item.projectId}/content/${item.id}`}
+              >
+                {item.title}
+              </Link>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                {item.status.replaceAll("_", " ")} ·{" "}
+                {dateField === "scheduledAt" ? "Scheduled" : "Updated"}{" "}
+                {displayDate(item[dateField] ?? item.updatedAt)}
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+function AuthenticatedDashboard({
+  view,
+  data,
+  sessionControls,
+}: Extract<DashboardShellProps, { mode: "authenticated" }>) {
+  const title = authenticatedTitles[view];
+
+  return (
+    <div className="app-background">
+      <a className="skip-link" href="#main-content">
+        Skip to workspace
+      </a>
+      <NotificationCenter />
+      <div className="app-frame app-frame-authenticated">
+        <PrimaryNavigation view={view} />
+        <div className="workspace-column">
+          <header className="dashboard-header">
+            <div className="mobile-brand">
+              <BrandMark />
+            </div>
+            <div className="flex flex-wrap items-end justify-between gap-6">
+              <div>
+                <p className="eyebrow">
+                  {data.kind === "ready"
+                    ? data.organizationName
+                    : "Authorized workspace"}
+                </p>
+                <h1 id="dashboard-title" className="dashboard-title">
+                  {view === "overview" && data.kind === "ready"
+                    ? `Welcome, ${data.displayName}.`
+                    : title}
+                </h1>
+                <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  Projects and captions available to your current membership.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                {sessionControls}
+                {data.kind === "ready" && data.canCreateProject && (
+                  <Link className="auth-workspace-action" href="/projects/new">
+                    New project
+                  </Link>
+                )}
+                {data.kind === "ready" && data.createContentProjectId && (
+                  <Link
+                    className="auth-workspace-action"
+                    href={`/projects/${data.createContentProjectId}/content/new`}
+                  >
+                    New caption
+                  </Link>
+                )}
+              </div>
+            </div>
+          </header>
+          <main
+            id="main-content"
+            aria-labelledby="dashboard-title"
+            className="dashboard-main space-y-5"
+          >
+            {data.kind === "error" ? (
+              <section className="surface-panel" role="alert">
+                <h2 className="text-xl font-semibold">Workspace unavailable</h2>
+                <p className="mt-3 text-sm text-[var(--text-secondary)]">
+                  We could not load your workspace data. Refresh the page or try
+                  again later.
+                </p>
+              </section>
+            ) : (
+              <>
+                {view === "overview" && (
+                  <section
+                    className="surface-panel"
+                    aria-label="Workspace totals"
+                  >
+                    <dl className="flex flex-wrap gap-8">
+                      <div>
+                        <dt className="text-sm text-[var(--text-secondary)]">
+                          Accessible projects
+                        </dt>
+                        <dd className="text-2xl font-semibold">
+                          {data.projectCount}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-sm text-[var(--text-secondary)]">
+                          Accessible captions
+                        </dt>
+                        <dd className="text-2xl font-semibold">
+                          {data.contentCount}
+                        </dd>
+                      </div>
+                    </dl>
+                  </section>
+                )}
+                {(view === "overview" || view === "projects") && (
+                  <AccessibleProjects projects={data.projects} />
+                )}
+                {(view === "overview" || view === "captions") && (
+                  <AccessibleContent
+                    title="Recent caption updates"
+                    emptyMessage="No accessible captions yet."
+                    items={data.recentContent}
+                  />
+                )}
+                {view === "calendar" && (
+                  <AccessibleContent
+                    title={`Upcoming dated captions (${data.scheduledCount})`}
+                    emptyMessage="No upcoming dated captions are available."
+                    items={data.scheduledContent}
+                    dateField="scheduledAt"
+                  />
+                )}
+                {view === "archive" && (
+                  <AccessibleContent
+                    title={`Archived captions (${data.archivedCount})`}
+                    emptyMessage="No archived captions are available."
+                    items={data.archivedContent}
+                  />
+                )}
+              </>
+            )}
+          </main>
+        </div>
+      </div>
+      <MobileNavigation view={view} />
+    </div>
+  );
+}
+
+export function DashboardShell(props: DashboardShellProps) {
+  if (props.mode === "authenticated") {
+    return <AuthenticatedDashboard {...props} />;
+  }
+
+  const { view = "overview", sessionControls } = props;
   return (
     <div className="app-background">
       <a className="skip-link" href="#main-content">

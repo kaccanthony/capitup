@@ -166,6 +166,24 @@ h3 {
   backdrop-filter: blur(26px);
 }
 
+.auth-workspace-action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  padding: 0.5rem 0.85rem;
+  border: 1px solid rgb(140 82 255 / 35%);
+  border-radius: 0.65rem;
+  color: var(--text-primary);
+  background: rgb(140 82 255 / 18%);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.auth-workspace-action:hover {
+  background: rgb(140 82 255 / 28%);
+}
+
 .nav-rail {
   display: none;
   min-height: 100%;
@@ -1113,6 +1131,12 @@ a.nav-item:hover {
   .assistant-rail {
     padding-right: 1.75rem;
     padding-left: 1.75rem;
+  }
+}
+
+@media (min-width: 1200px) {
+  .app-frame-authenticated {
+    grid-template-columns: 5rem minmax(0, 1fr);
   }
 }
 

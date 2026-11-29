@@ -8,7 +8,7 @@ import { ProjectWorkspace } from "@/features/projects/project-workspace";
 
 describe("Phase 01 route-level workspace previews", () => {
   it("keeps the Overview sample notice and active navigation state", () => {
-    render(<DashboardShell view="overview" />);
+    render(<DashboardShell mode="preview" view="overview" />);
 
     expect(screen.getByText(/Preview workspace/)).toBeVisible();
     expect(
@@ -27,7 +27,7 @@ describe("Phase 01 route-level workspace previews", () => {
     ["Captions", "captions"],
     ["Projects", "projects"],
   ] as const)("renders the %s workspace preview", (title, view) => {
-    render(<DashboardShell view={view as WorkspaceView} />);
+    render(<DashboardShell mode="preview" view={view as WorkspaceView} />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: title }),
@@ -50,7 +50,7 @@ describe("Phase 01 route-level workspace previews", () => {
   ] as const)(
     "shows %s fixture status without preview wording",
     (title, view, notice) => {
-      render(<DashboardShell view={view} />);
+      render(<DashboardShell mode="preview" view={view} />);
 
       expect(
         screen.getByRole("heading", { level: 1, name: title }),
@@ -64,7 +64,7 @@ describe("Phase 01 route-level workspace previews", () => {
   );
 
   it("links Overview to its protected route in both dashboard navs", () => {
-    render(<DashboardShell view="overview" />);
+    render(<DashboardShell mode="preview" view="overview" />);
 
     for (const name of ["Primary navigation", "Mobile navigation"]) {
       expect(

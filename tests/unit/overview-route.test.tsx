@@ -1,11 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 
-const { requireMembership } = vi.hoisted(() => ({
+const { requireMembership, loadData } = vi.hoisted(() => ({
   requireMembership: vi.fn(),
+  loadData: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/authorization", () => ({
   requireActiveMembership: requireMembership,
+}));
+vi.mock("@/features/dashboard/data", () => ({
+  getDashboardData: loadData,
 }));
 
 import OverviewPage, { metadata } from "@/app/overview/page";
@@ -26,10 +30,21 @@ describe("Overview route", () => {
       "unauthorized",
     );
 
-    requireMembership.mockResolvedValueOnce(undefined);
+    const decision = {
+      kind: "active",
+      userId: "user-1",
+      membershipId: "membership-1",
+      organizationId: "organization-1",
+      roles: ["junior_officer"],
+    };
+    requireMembership.mockResolvedValueOnce(decision);
+    loadData.mockResolvedValueOnce({ kind: "error" });
     const workspace = await ProtectedWorkspace({ view: "overview" });
     expect(workspace.type).toBe(DashboardShell);
+    expect(workspace.props.mode).toBe("authenticated");
     expect(workspace.props.view).toBe("overview");
+    expect(workspace.props.data).toEqual({ kind: "error" });
+    expect(loadData).toHaveBeenCalledWith(decision);
     expect(requireMembership).toHaveBeenCalledTimes(2);
   });
 });

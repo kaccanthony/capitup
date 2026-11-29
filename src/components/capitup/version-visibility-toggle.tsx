@@ -8,7 +8,7 @@ export function VersionVisibilityToggle() {
 
   return (
     <div className="version-visibility">
-      {visible && <span className="version-visibility__label">V 0.8.4</span>}
+      {visible && <span className="version-visibility__label">V 0.8.5</span>}
       <button
         type="button"
         className="version-visibility__button"

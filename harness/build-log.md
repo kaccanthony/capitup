@@ -625,3 +625,9 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Local `/login` inspection showed the canvas and artifacts through the page. Computed styles showed canvas z-index 0, content z-index 10, transparent login background, and pointer-events none. Email-field focus changed ambient opacity to 0.35 and blur restored 1. The protected `/overview` route redirected to login without a local session, so its actual rendered surface was not visually inspected. Frame rate was not measured.
 - Focused ambient Vitest passed: 1 file, 11 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. An unrelated version-toggle test run had 2 failures because its current label is `V 0.8.2` while the tests expect `V 0.8`; this task did not modify that component. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
 
+## 2026-11-29 - Authenticated workspace data and favicon
+
+- Protected dashboard routes now pass a server-guarded authenticated mode with RLS-scoped organization, profile, project, caption, schedule, archive, and assignment reads. Successful empty queries render actual zero counts and empty states; failed queries render a safe unavailable state without sample fixtures or fabricated counts. The explicit preview mode retains the existing demo content.
+- Added a neutral root loading state so pending protected routes do not stream fixture markup. Set the root icon metadata to the existing `/brand/capitup.png` asset.
+- Focused Vitest passed: 7 files, 24 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. No authenticated browser session or hosted database was used, so live RLS results were not verified. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
+

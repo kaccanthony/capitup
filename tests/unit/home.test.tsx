@@ -4,7 +4,7 @@ import { DashboardShell } from "@/features/dashboard/dashboard-shell";
 
 describe("Phase 01 foundation shell", () => {
   it("renders the CapItUp dashboard preview with semantic regions", () => {
-    render(<DashboardShell />);
+    render(<DashboardShell mode="preview" />);
 
     expect(
       screen.getByRole("heading", { level: 1, name: "Good morning, team." }),

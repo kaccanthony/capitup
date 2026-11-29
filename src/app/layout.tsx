@@ -22,6 +22,7 @@ export const metadata: Metadata = {
     template: "%s · CapItUp",
   },
   description: "Private publicity caption workspace",
+  icons: { icon: "/brand/capitup.png" },
 };
 
 export default function RootLayout({
