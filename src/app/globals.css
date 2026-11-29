@@ -142,62 +142,11 @@ h3 {
   min-height: 100dvh;
   overflow: hidden;
   padding: 1rem;
-  isolation: isolate;
-  background:
-    radial-gradient(circle at 12% 8%, rgb(140 82 255 / 30%), transparent 30rem),
-    radial-gradient(
-      circle at 88% 74%,
-      rgb(106 76 133 / 20%),
-      transparent 32rem
-    ),
-    linear-gradient(145deg, #08090d 0%, var(--canvas) 52%, #0e1016 100%);
+  background: transparent;
 }
 
 .ambient {
-  position: fixed;
-  z-index: -1;
-  border-radius: 999px;
-  pointer-events: none;
-  filter: blur(18px);
-}
-
-.ambient-one {
-  top: -14rem;
-  right: 8%;
-  width: 38rem;
-  height: 32rem;
-  border: 1px solid rgb(156 167 222 / 18%);
-  background: rgb(108 114 172 / 9%);
-  transform: rotate(-16deg);
-  animation: drift-one 24s ease-in-out infinite alternate;
-}
-
-@keyframes drift-one {
-  from {
-    transform: rotate(-16deg) translate(0, 0);
-  }
-  to {
-    transform: rotate(-12deg) translate(-3rem, 2rem);
-  }
-}
-
-.ambient-two {
-  bottom: -20rem;
-  left: -8rem;
-  width: 34rem;
-  height: 34rem;
-  border: 1px solid rgb(156 167 222 / 13%);
-  background: rgb(77 80 110 / 8%);
-  animation: drift-two 30s ease-in-out infinite alternate;
-}
-
-@keyframes drift-two {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(4rem, -3rem);
-  }
+  display: none;
 }
 
 .app-frame {
@@ -210,7 +159,7 @@ h3 {
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 9%);
   border-radius: 1.5rem;
-  background: rgb(17 5 29 / 91%);
+  background: rgb(17 5 29 / 38%);
   box-shadow:
     0 32px 100px rgb(0 0 0 / 42%),
     inset 0 1px rgb(255 255 255 / 7%);
@@ -309,8 +258,8 @@ a.nav-item:hover {
 .workspace-column {
   min-width: 0;
   background:
-    radial-gradient(circle at 84% 8%, rgb(140 82 255 / 24%), transparent 23rem),
-    linear-gradient(180deg, rgb(24 9 39 / 91%), rgb(13 4 22 / 94%));
+    radial-gradient(circle at 84% 8%, rgb(140 82 255 / 12%), transparent 23rem),
+    linear-gradient(180deg, rgb(24 9 39 / 48%), rgb(13 4 22 / 56%));
 }
 
 .dashboard-header {
@@ -916,18 +865,7 @@ a.nav-item:hover {
   overflow: hidden;
   padding: 1rem;
   isolation: isolate;
-  background:
-    radial-gradient(
-      circle at 18% 58%,
-      rgb(140 82 255 / 30%),
-      transparent 28rem
-    ),
-    radial-gradient(
-      circle at 88% 38%,
-      rgb(168 135 231 / 18%),
-      transparent 25rem
-    ),
-    #08090d;
+  background: transparent;
 }
 
 .login-glow {
@@ -1278,10 +1216,16 @@ a.nav-item:hover {
   }
 }
 
+.app-content-layer {
+  position: relative;
+  z-index: 10;
+  min-height: 100dvh;
+}
+
 .editorial-canvas-bg {
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: 0;
   overflow: hidden;
   pointer-events: none;
   user-select: none;
@@ -1302,26 +1246,56 @@ a.nav-item:hover {
   visibility: hidden;
 }
 .editorial-canvas-bg__token {
+  padding: 0.38rem 0.5rem;
+  border: 1px solid rgb(140 82 255 / 30%);
+  border-radius: 0.45rem;
+  background: rgb(8 9 13 / 50%);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 12%),
+    0 6px 24px rgb(8 9 13 / 22%);
+  backdrop-filter: blur(6px);
   font:
     500 11px/1 var(--font-heading),
     sans-serif;
   letter-spacing: 0.06em;
   white-space: nowrap;
 }
+.editorial-canvas-bg__token:nth-of-type(6),
+.editorial-canvas-bg__token:nth-of-type(8) {
+  border-color: rgb(250 223 102 / 38%);
+  color: var(--attention);
+}
 .editorial-canvas-bg__ghost {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  width: max-content;
+  opacity: 0.52;
+  filter: drop-shadow(0 0 7px var(--editorial-accent));
+}
+.editorial-canvas-bg__ghost-pointer {
   width: 0;
   height: 0;
-  border-top: 11px solid var(--editorial-accent);
-  border-right: 8px solid transparent;
-  opacity: 0.16;
-  filter: drop-shadow(0 0 5px var(--editorial-accent));
+  border-top: 12px solid var(--editorial-accent);
+  border-right: 9px solid transparent;
+}
+.editorial-canvas-bg__ghost-label {
+  padding: 0.3rem 0.4rem;
+  border: 1px solid rgb(140 82 255 / 34%);
+  border-radius: 0.35rem;
+  color: var(--text-primary);
+  background: rgb(8 9 13 / 65%);
+  font:
+    500 10px/1 var(--font-heading),
+    sans-serif;
+  letter-spacing: 0.04em;
 }
 .editorial-canvas-bg__ripple {
   position: absolute;
-  top: -9px;
-  left: -1px;
-  width: 4px;
-  height: 4px;
+  top: 0;
+  left: 0;
+  width: 6px;
+  height: 6px;
   border: 1px solid var(--editorial-accent);
   border-radius: 50%;
   opacity: 0;

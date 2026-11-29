@@ -40,6 +40,7 @@ beforeEach(() => {
   context.clearRect.mockClear();
   context.fillRect.mockClear();
   context.drawImage.mockClear();
+  context.createRadialGradient.mockClear();
 
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(
     () => context as unknown as CanvasRenderingContext2D,
@@ -75,6 +76,14 @@ function rootOf(container: HTMLElement): HTMLElement {
   return container.firstElementChild as HTMLElement;
 }
 
+function positionOf(element: HTMLElement): { x: number; y: number } {
+  const match = element.style.transform.match(
+    /^translate3d\(([-\d.]+)px, ([-\d.]+)px, 0\)$/,
+  );
+  if (!match) throw new Error("Missing artifact position");
+  return { x: Number(match[1]), y: Number(match[2]) };
+}
+
 describe("EditorialCanvasBackground", () => {
   it("renders decorative markup with accessible hiding and minimal counts", () => {
     const { container } = render(
@@ -85,12 +94,12 @@ describe("EditorialCanvasBackground", () => {
     expect(root).toHaveAttribute("aria-hidden", "true");
     expect(root.querySelector("canvas")).toBeInTheDocument();
     expect(root.querySelectorAll(".editorial-canvas-bg__token")).toHaveLength(
-      6,
+      8,
     );
     expect(root.querySelectorAll(".editorial-canvas-bg__ghost")).toHaveLength(
       2,
     );
-    expect(root.style.getPropertyValue("--editorial-accent")).toBe("#a78bfa");
+    expect(root.style.getPropertyValue("--editorial-accent")).toBe("#8c52ff");
   });
 
   it("expands short accents and uses active counts", () => {
@@ -101,11 +110,17 @@ describe("EditorialCanvasBackground", () => {
 
     expect(root.style.getPropertyValue("--editorial-accent")).toBe("#aabbcc");
     expect(root.querySelectorAll(".editorial-canvas-bg__token")).toHaveLength(
-      8,
+      10,
     );
     expect(root.querySelectorAll(".editorial-canvas-bg__ghost")).toHaveLength(
       3,
     );
+    expect(
+      Array.from(
+        root.querySelectorAll(".editorial-canvas-bg__ghost-label"),
+        (label) => label.textContent,
+      ),
+    ).toEqual(["Copy", "Review", "Lead"]);
   });
 
   it("paints one static frame and schedules no animation for reduced motion", () => {
@@ -144,7 +159,7 @@ describe("EditorialCanvasBackground", () => {
 
     input.focus();
     fireEvent.focusIn(input, { bubbles: true });
-    expect(root.style.opacity).toBe("0.25");
+    expect(root.style.opacity).toBe("0.35");
 
     input.blur();
     fireEvent.focusOut(input, { bubbles: true });
@@ -166,7 +181,7 @@ describe("EditorialCanvasBackground", () => {
 
     child.focus();
     fireEvent.focusIn(child);
-    expect(rootOf(container).style.opacity).toBe("0.25");
+    expect(rootOf(container).style.opacity).toBe("0.35");
     editor.remove();
   });
 
@@ -218,7 +233,43 @@ describe("EditorialCanvasBackground", () => {
     expect(context.setTransform).toHaveBeenLastCalledWith(2, 0, 0, 2, 0, 0);
   });
 
+  it("keeps the spotlight local with the brand accent", () => {
+    render(<EditorialCanvasBackground />);
+
+    const gradients = context.createRadialGradient.mock
+      .calls as unknown as number[][];
+    expect(gradients.some((call) => call[5] === 320)).toBe(true);
+    const firstGradient = context.createRadialGradient.mock.results[0]
+      .value as { addColorStop: ReturnType<typeof vi.fn> };
+    expect(firstGradient.addColorStop).toHaveBeenCalledWith(
+      0,
+      "rgba(140, 82, 255, 0.28)",
+    );
+  });
+
+  it("keeps artifact anchors in peripheral bounds after a narrow resize", () => {
+    const { container } = render(<EditorialCanvasBackground />);
+    vi.stubGlobal("innerWidth", 320);
+    vi.stubGlobal("innerHeight", 240);
+    fireEvent(window, new Event("resize"));
+
+    const artifacts = rootOf(container).querySelectorAll<HTMLElement>(
+      ".editorial-canvas-bg__token, .editorial-canvas-bg__ghost",
+    );
+    expect(artifacts).toHaveLength(13);
+    for (const artifact of artifacts) {
+      const { x, y } = positionOf(artifact);
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x).toBeLessThanOrEqual(238);
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(204);
+      expect(x > 80 && x < 240 && y > 60 && y < 180).toBe(false);
+    }
+  });
+
   it("starts animation when visible and cancels it when the page hides", () => {
+    const addWindowListener = vi.spyOn(window, "addEventListener");
+    const removeWindowListener = vi.spyOn(window, "removeEventListener");
     const { unmount } = render(<EditorialCanvasBackground />);
     const started = pending.length;
     expect(started).toBeGreaterThan(0);
@@ -230,7 +281,22 @@ describe("EditorialCanvasBackground", () => {
     fireEvent(document, new Event("visibilitychange"));
     expect(cancelled.length).toBeGreaterThan(0);
 
+    const scheduled = pending.length;
+    Object.defineProperty(document, "hidden", {
+      configurable: true,
+      value: false,
+    });
+    fireEvent(document, new Event("visibilitychange"));
+    expect(pending).toHaveLength(scheduled + 1);
+    fireEvent(document, new Event("visibilitychange"));
+    expect(pending).toHaveLength(scheduled + 1);
+
     unmount();
+    for (const [name, listener] of addWindowListener.mock.calls) {
+      if (["pointermove", "scroll", "resize"].includes(name)) {
+        expect(removeWindowListener).toHaveBeenCalledWith(name, listener);
+      }
+    }
     Reflect.deleteProperty(document, "hidden");
   });
 });

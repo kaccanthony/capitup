@@ -618,3 +618,10 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Calendar and Archive retain truthful fixture/disconnected notices without visible or accessible preview labels. Other dashboard views keep their sample notices.
 - Focused Vitest passed: 3 files, 9 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. The build listed `/overview` as a server-rendered route. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
 
+## 2026-11-29 - Ambient canvas visibility and motion
+
+- Placed the fixed, pointer-transparent canvas at root z-index 0 and page content at z-index 10. Removed opaque full-page fills and old ambient overlays; softened workspace surfaces so the canvas remains visible behind content.
+- Updated the brand grid spotlight, peripheral glass tokens, and labeled ghost cursors. Kept the cached tile and local redraw path, DPR cap, reduced-motion handling, and one animation loop; editable focus now dims to 0.35.
+- Local `/login` inspection showed the canvas and artifacts through the page. Computed styles showed canvas z-index 0, content z-index 10, transparent login background, and pointer-events none. Email-field focus changed ambient opacity to 0.35 and blur restored 1. The protected `/overview` route redirected to login without a local session, so its actual rendered surface was not visually inspected. Frame rate was not measured.
+- Focused ambient Vitest passed: 1 file, 11 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. An unrelated version-toggle test run had 2 failures because its current label is `V 0.8.2` while the tests expect `V 0.8`; this task did not modify that component. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
+

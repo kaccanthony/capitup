@@ -39,13 +39,25 @@ export type EditorialCanvasBackgroundProps = {
 
 const GRID = 32;
 const TILE = GRID * 4;
-const RADIUS = 280;
-const MARKS = ["#", "@", "//", "*", "P", "+", "->", "[]"];
+const RADIUS = 320;
+const MARKS = [
+  "#",
+  "@",
+  "“ ”",
+  "//",
+  "DRAFT",
+  "LIVE",
+  "HOOK",
+  "SYNC",
+  "#",
+  "//",
+];
+const GHOST_LABELS = ["Copy", "Review", "Lead"];
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
 function safeAccent(value: string): string {
-  if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value)) return "#a78bfa";
+  if (!/^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(value)) return "#8c52ff";
   if (value.length === 4)
     return `#${[...value.slice(1)].map((digit) => digit + digit).join("")}`;
   return value;
@@ -55,19 +67,21 @@ function safeZones(width: number, height: number): ViewportSafeZone[] {
   const insetX = Math.min(24, width * 0.04);
   const insetY = Math.min(24, height * 0.04);
   const left = insetX;
-  const right = Math.max(left, width - insetX);
+  const right = Math.max(left, width - Math.max(insetX, 82));
   const top = insetY;
-  const bottom = Math.max(top, height - insetY);
-  const innerLeft = Math.max(left, width * 0.225 - 16);
-  const innerRight = Math.min(right, width * 0.775 + 16);
-  const innerTop = Math.max(top, height * 0.225 - 16);
-  const innerBottom = Math.min(bottom, height * 0.775 + 16);
+  const bottom = Math.max(top, height - Math.max(insetY, 36));
+  const innerLeft = Math.max(left, width * 0.25 - 72);
+  const innerRight = width * 0.75 + 12;
+  const innerTop = Math.max(top, height * 0.25 - 32);
+  const innerBottom = Math.min(bottom, height * 0.75 + 12);
 
   return [
     { minX: left, maxX: right, minY: top, maxY: innerTop },
     { minX: left, maxX: right, minY: innerBottom, maxY: bottom },
     { minX: left, maxX: innerLeft, minY: top, maxY: bottom },
-    { minX: innerRight, maxX: right, minY: top, maxY: bottom },
+    innerRight <= right
+      ? { minX: innerRight, maxX: right, minY: top, maxY: bottom }
+      : { minX: left, maxX: right, minY: top, maxY: innerTop },
   ];
 }
 
@@ -160,14 +174,14 @@ function editable(target: EventTarget | null): boolean {
 
 export function EditorialCanvasBackground({
   intensity = "active",
-  accentHex = "#a78bfa",
+  accentHex = "#8c52ff",
   className,
 }: EditorialCanvasBackgroundProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const tokenRefs = useRef<Array<HTMLSpanElement | null>>([]);
   const ghostRefs = useRef<Array<HTMLSpanElement | null>>([]);
-  const tokenCount = intensity === "minimal" ? 6 : 8;
+  const tokenCount = intensity === "minimal" ? 8 : 10;
   const ghostCount = intensity === "minimal" ? 2 : 3;
   const accent = safeAccent(accentHex);
 
@@ -190,6 +204,7 @@ export function EditorialCanvasBackground({
     let height = 1;
     let pointer = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
     let easedPointer = { ...pointer };
+    const pointerVelocity = { x: 0, y: 0 };
     let scroll = window.scrollY;
     let easedScroll = scroll;
     let tokens: ParticleNode[] = [];
@@ -303,21 +318,27 @@ export function EditorialCanvasBackground({
         easedPointer.y,
         RADIUS,
       );
-      spotlight.addColorStop(0, color(intensity === "minimal" ? 0.035 : 0.065));
+      spotlight.addColorStop(0, color(intensity === "minimal" ? 0.12 : 0.28));
       spotlight.addColorStop(1, color(0));
       context.fillStyle = spotlight;
       context.fillRect(left, top, right - left, bottom - top);
       eachWarpedPoint((x, y, row, column, falloff, distance) => {
-        const displacement = 7 * falloff;
+        const displacement = 10 * falloff;
         const px =
-          x + (distance ? ((x - easedPointer.x) / distance) * displacement : 0);
+          x + (distance ? ((easedPointer.x - x) / distance) * displacement : 0);
         const py =
-          y + (distance ? ((y - easedPointer.y) / distance) * displacement : 0);
+          y + (distance ? ((easedPointer.y - y) / distance) * displacement : 0);
+        context.strokeStyle = color(0.04 + falloff * 0.14);
+        context.lineWidth = 0.6;
+        context.beginPath();
+        context.moveTo(x, y);
+        context.lineTo(px, py);
+        context.stroke();
         mark(
           context,
           px,
           py,
-          0.11 + falloff * 0.08,
+          0.1 + falloff * 0.17,
           column % 4 === 0 && row % 4 === 0,
         );
       });
@@ -325,7 +346,7 @@ export function EditorialCanvasBackground({
     };
 
     const place = (now: number, moving: boolean) => {
-      const parallax = clamp((easedScroll - scroll) * 0.02, -8, 8);
+      const parallax = clamp((scroll - easedScroll) * 0.025, -10, 10);
       tokens.forEach((token, index) => {
         const element = tokenRefs.current[index];
         if (!element) return;
@@ -382,7 +403,7 @@ export function EditorialCanvasBackground({
             tileContext,
             GRID / 2 + column * GRID,
             GRID / 2 + row * GRID,
-            0.11,
+            0.1,
             row === 0 && column === 0,
           );
         }
@@ -460,7 +481,7 @@ export function EditorialCanvasBackground({
       tokenRefs.current.forEach((element, index) => {
         if (!element || !tokens[index]) return;
         element.style.opacity = String(
-          (intensity === "minimal" ? 0.13 : 0.19) * tokens[index].depth,
+          (intensity === "minimal" ? 0.38 : 0.64) * tokens[index].depth,
         );
         element.style.filter = `blur(${(1 - tokens[index].depth) * 1.2}px)`;
       });
@@ -472,8 +493,12 @@ export function EditorialCanvasBackground({
     const animate = (now: number) => {
       const delta = lastTime ? Math.min(64, now - lastTime) : 16.67;
       lastTime = now;
-      easedPointer.x += (pointer.x - easedPointer.x) * 0.07;
-      easedPointer.y += (pointer.y - easedPointer.y) * 0.07;
+      pointerVelocity.x =
+        (pointerVelocity.x + (pointer.x - easedPointer.x) * 0.07) * 0.78;
+      pointerVelocity.y =
+        (pointerVelocity.y + (pointer.y - easedPointer.y) * 0.07) * 0.78;
+      easedPointer.x += pointerVelocity.x;
+      easedPointer.y += pointerVelocity.y;
       easedScroll += (scroll - easedScroll) * 0.07;
       const opacityProgress = clamp((now - opacityStart) / 600, 0, 1);
       opacity =
@@ -523,7 +548,7 @@ export function EditorialCanvasBackground({
         stop();
         if (motion.matches) {
           easedPointer = { x: width / 2, y: height / 2 };
-          opacity = typing ? 0.25 : 1;
+          opacity = typing ? 0.35 : 1;
           root.style.opacity = String(opacity);
           place(0, false);
           draw();
@@ -537,7 +562,7 @@ export function EditorialCanvasBackground({
       if (next === typing) return;
       typing = next;
       opacityFrom = opacity;
-      opacityTo = typing ? 0.25 : 1;
+      opacityTo = typing ? 0.35 : 1;
       opacityStart = performance.now();
       if (motion.matches) {
         opacity = opacityTo;
@@ -607,6 +632,10 @@ export function EditorialCanvasBackground({
           className="editorial-canvas-bg__ghost"
         >
           <span className="editorial-canvas-bg__ripple" />
+          <span className="editorial-canvas-bg__ghost-pointer" />
+          <span className="editorial-canvas-bg__ghost-label">
+            {GHOST_LABELS[index]}
+          </span>
         </span>
       ))}
     </div>

@@ -37,7 +37,7 @@ export default function RootLayout({
         className="isolate min-h-dvh bg-background text-foreground antialiased selection:bg-[var(--lavender)]/30 selection:text-[var(--canvas)]"
       >
         <EditorialCanvasBackground />
-        {children}
+        <div className="app-content-layer">{children}</div>
         <VersionVisibilityToggle />
       </body>
     </html>
