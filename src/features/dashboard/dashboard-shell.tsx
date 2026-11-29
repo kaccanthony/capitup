@@ -45,7 +45,7 @@ type CaptionFixture = {
 };
 
 const navigation: NavigationItem[] = [
-  { view: "overview", label: "Overview", href: "/", icon: House },
+  { view: "overview", label: "Overview", href: "/overview", icon: House },
   { view: "captions", label: "Captions", href: "/captions", icon: FileText },
   {
     view: "projects",
@@ -88,7 +88,7 @@ const viewContent: Record<
     eyebrow: "Scheduling workspace",
     title: "Calendar",
     description:
-      "A route-level schedule preview that keeps planning context out of the dashboard overview.",
+      "Static sample dates are shown here. The calendar service is not connected.",
   },
   archive: {
     eyebrow: "Archive workspace",
@@ -457,7 +457,7 @@ function WeekSection() {
       </ol>
 
       <p className="mt-5 border-t border-white/8 pt-4 text-xs leading-5 text-[var(--text-muted)]">
-        Preview schedule · no calendar service connected
+        Static sample dates · no calendar service connected
       </p>
     </section>
   );
@@ -607,14 +607,14 @@ function RoutePreview({ view }: { view: Exclude<WorkspaceView, "overview"> }) {
         <WeekSection />
         <section
           className="surface-panel"
-          aria-labelledby="calendar-preview-title"
+          aria-labelledby="calendar-status-title"
         >
           <p className="eyebrow">{content.eyebrow}</p>
           <h2
-            id="calendar-preview-title"
+            id="calendar-status-title"
             className="mt-2 text-xl font-semibold tracking-[-0.025em]"
           >
-            Schedule preview
+            Schedule status
           </h2>
           <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
             Dates are static fixtures. Calendar synchronization and deadline
@@ -626,17 +626,17 @@ function RoutePreview({ view }: { view: Exclude<WorkspaceView, "overview"> }) {
   }
 
   return (
-    <section className="surface-panel" aria-labelledby="archive-preview-title">
+    <section className="surface-panel" aria-labelledby="archive-status-title">
       <p className="eyebrow">{content.eyebrow}</p>
       <h2
-        id="archive-preview-title"
+        id="archive-status-title"
         className="mt-2 text-xl font-semibold tracking-[-0.025em]"
       >
-        Archive preview
+        Archive status
       </h2>
       <p className="mt-2 max-w-xl text-sm leading-6 text-[var(--text-secondary)]">
-        Historical captions, search, filters, and retention data will be
-        implemented only when the archive phase begins.
+        Archive records are not connected yet. Search, filters, and retention
+        data remain unavailable.
       </p>
       <div
         className="archive-placeholder"
@@ -698,11 +698,7 @@ function AssistantRail() {
           <div className="mt-3 flex flex-wrap gap-2">
             {["Three opening hooks", "Clarify the CTA", "Shorter version"].map(
               (prompt) => (
-                <button
-                  className="prompt-chip"
-                  type="button"
-                  key={prompt}
-                >
+                <button className="prompt-chip" type="button" key={prompt}>
                   {prompt}
                 </button>
               ),
@@ -733,8 +729,8 @@ function AssistantRail() {
           id="assistant-phase-note"
           className="mt-3 text-xs leading-5 text-[var(--text-muted)]"
         >
-          Interface preview only. No private caption is sent to an AI provider
-          in Phase 01.
+          Draft assistance is not connected. No private caption is sent to an AI
+          provider in Phase 01.
         </p>
 
         <div className="assistant-guardrail">
@@ -778,11 +774,15 @@ export function DashboardShell({
             aria-labelledby="dashboard-title"
             className="dashboard-main"
           >
-            <section aria-label={`${viewContent[view].title} preview`}>
-              <div className="mb-5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
-                <LayoutList aria-hidden="true" className="size-3.5" />
-                <span>Preview workspace · sample data</span>
-              </div>
+            <section
+              aria-label={`${viewContent[view].title} ${view === "calendar" || view === "archive" ? "workspace" : "preview"}`}
+            >
+              {view !== "calendar" && view !== "archive" && (
+                <div className="mb-5 flex items-center gap-2 text-xs text-[var(--text-muted)]">
+                  <LayoutList aria-hidden="true" className="size-3.5" />
+                  <span>Preview workspace · sample data</span>
+                </div>
+              )}
               {view === "overview" ? (
                 <AttentionPanel />
               ) : (

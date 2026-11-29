@@ -96,7 +96,7 @@ Phase 02 adds an offline implementation of the authentication and organization-m
 - `src/proxy.ts` refreshes Supabase session cookies and performs optimistic redirects. Page-level server authorization still calls `requireActiveMembership`; Proxy is not the trusted authorization boundary.
 - Google OAuth selects only the active development loopback origin or an exact configured production/preview origin. `/auth/callback` exchanges the provider code, invokes the transactional membership claim, rechecks current active access, and redirects only to a validated internal path. Known failures return fixed, non-provider error labels; the callback has no service-role membership activation path.
 - Organization administration is exposed only through server-only helpers backed by narrow SQL functions. The functions derive the actor from `auth.uid()`, require a current same-organization `org_admin`, and do not trust browser-supplied actor or organization claims.
-- `/` redirects to the DB-backed `/projects` workspace. Project routes retain their membership and RLS checks; the Phase 01 dashboard preview remains separate from the default landing page.
+- `/` redirects to the DB-backed `/projects` workspace. The Phase 01 dashboard preview lives at the membership-protected `/overview` route; its Calendar and Archive views identify their static or disconnected data without preview labels. Project routes retain their membership and RLS checks.
 - `src/types/database.ts` is migration-derived for the credential-free pass. It must be compared with Supabase-generated types after the migration is applied to an authorized development project.
 
 The offline dependency direction is:

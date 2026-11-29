@@ -12,7 +12,7 @@ import { LogoutButton } from "@/features/auth/logout-button";
 import { NotificationCenter } from "@/features/notifications/notification-center";
 
 const navigation = [
-  { href: "/", label: "Overview", icon: House },
+  { href: "/overview", label: "Overview", icon: House },
   { href: "/captions", label: "Captions", icon: FileText },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },

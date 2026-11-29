@@ -612,3 +612,9 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Gemini Free remains synthetic/test-only. No private caption, style rule, example, or brief was sent to Gemini. A privacy-approved provider policy plus a human-reviewed evaluation report meeting A-027's 80% threshold are required before enabling private-caption generation.
 - Repository-wide `format:check` still reports pre-existing unrelated unformatted files, including `notes/blocks.md` and `src/features/projects/actions.ts`. The Phase 06 files were formatted directly.
 
+## 2026-11-29 - Protected Overview navigation and fixture labels
+
+- Added a membership-protected `/overview` route and linked both desktop and mobile Overview navigation to it; `/` and the post-auth default still lead to the DB-backed `/projects` workspace.
+- Calendar and Archive retain truthful fixture/disconnected notices without visible or accessible preview labels. Other dashboard views keep their sample notices.
+- Focused Vitest passed: 3 files, 9 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier, and `git diff --check` passed. The build listed `/overview` as a server-rendered route. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
+
