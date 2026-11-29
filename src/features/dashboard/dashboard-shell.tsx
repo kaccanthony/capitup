@@ -284,7 +284,6 @@ function CaptionCard({ caption }: { caption: CaptionFixture }) {
           className="icon-button"
           type="button"
           aria-label={`Open ${caption.title}`}
-          disabled
         >
           <ArrowUpRight aria-hidden="true" className="size-4" />
         </button>
@@ -338,11 +337,10 @@ function DashboardHeader({
             className="icon-button hidden sm:grid"
             type="button"
             aria-label="Search workspace"
-            disabled
           >
             <Search aria-hidden="true" className="size-4" />
           </button>
-          <Button disabled aria-describedby="phase-note" size="lg">
+          <Button size="lg">
             <PenLine aria-hidden="true" data-icon="inline-start" />
             New caption
           </Button>
@@ -384,7 +382,7 @@ function AttentionPanel() {
               Mika requested changes · Version 2 · Due today at 4:00 PM
             </p>
           </div>
-          <Button variant="secondary" disabled>
+          <Button variant="secondary">
             Review draft
             <ChevronRight aria-hidden="true" data-icon="inline-end" />
           </Button>
@@ -703,7 +701,6 @@ function AssistantRail() {
                 <button
                   className="prompt-chip"
                   type="button"
-                  disabled
                   key={prompt}
                 >
                   {prompt}
@@ -721,13 +718,11 @@ function AssistantRail() {
             id="assistant-prompt"
             rows={3}
             placeholder="Ask for a hook, rewrite, or platform variation…"
-            disabled
             aria-describedby="assistant-phase-note"
           />
           <button
             className="assistant-send"
             type="button"
-            disabled
             aria-label="Send prompt"
           >
             <Send aria-hidden="true" className="size-4" />

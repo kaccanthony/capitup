@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import { AmbientBackground } from "@/components/capitup/ambient-background";
 
 const bodyFont = Inter({
   subsets: ["latin"],
@@ -34,6 +35,7 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-dvh bg-background text-foreground antialiased selection:bg-[var(--lavender)]/30 selection:text-[var(--canvas)]"
       >
+        <AmbientBackground />
         {children}
       </body>
     </html>
