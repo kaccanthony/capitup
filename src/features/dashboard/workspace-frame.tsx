@@ -40,7 +40,9 @@ export function WorkspaceFrame({
         Skip to workspace
       </a>
       <NotificationCenter />
-      <div className="app-frame app-frame-authenticated">
+      <div
+        className={`app-frame app-frame-authenticated${pathname === "/overview" ? " app-frame-overview" : ""}`}
+      >
         <nav className="nav-rail" aria-label="Primary navigation">
           <div className="flex justify-center py-1">
             <BrandMark compact />

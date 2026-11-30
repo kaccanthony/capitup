@@ -638,3 +638,9 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Focused Vitest passed: 10 files, 42 tests. `bun run typecheck`, `bun run build`, touched-file ESLint/Prettier, and `git diff --check` passed. The build retained the same public workspace URL paths. A local `/login` browser capture showed the orb scene; computed state reported 18 orbs, 8 cards, 3 ghost cursors, two HiDPI canvas layers, and pointer-events none. Direct `/overview` without a session redirected to `/login?next=%2Foverview`, so an authenticated transition was not visually observed.
 - A separate three-file project/auth test run passed 14 of 15 tests. The taxonomy-seed assertion in `projects-security-boundary.test.ts` failed on migration text; that migration was unchanged by this task. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
 
+## 2026-11-30 - Overview ambient visibility
+
+- Scoped the authenticated Overview frame and workspace column to transparent backgrounds and disabled the frame backdrop blur. Overview content remains above the root canvas; its cards use 73% charcoal and a 12px frosted blur. Other workspace routes retain their prior backgrounds.
+- A local browser CSS probe measured transparent Overview frame, column, and main; card background `rgba(8, 9, 13, 0.73)` with `blur(12px)`; canvas z-index 0 and pointer-events none; content layer and Overview content z-index 10. One root canvas remained mounted during the probe. `/overview` redirected to login without a session, so authenticated loading-to-ready visual continuity was not observed.
+- Focused Vitest passed: 5 files, 27 tests. `bun run typecheck`, `bun run build`, touched-file ESLint and Prettier passed. No commit, deployment, hosted write, schema change, dependency, or environment variable change was made.
+

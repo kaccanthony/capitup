@@ -166,6 +166,28 @@ h3 {
   backdrop-filter: blur(26px);
 }
 
+.app-frame-authenticated.app-frame-overview {
+  background: transparent;
+  backdrop-filter: none;
+}
+
+.app-frame-overview > .workspace-column,
+.app-frame-overview [data-workspace-content],
+.app-frame-overview [data-workspace-content] main {
+  background: transparent;
+}
+
+.app-frame-overview [data-workspace-content] {
+  position: relative;
+  z-index: 10;
+}
+
+.app-frame-overview [data-workspace-content] .surface-panel {
+  border-color: rgb(255 255 255 / 12%);
+  background: rgb(8 9 13 / 73%);
+  backdrop-filter: blur(12px);
+}
+
 .auth-workspace-action {
   display: inline-flex;
   min-height: 2.5rem;
