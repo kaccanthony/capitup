@@ -51,6 +51,10 @@ describe("persistent workspace", () => {
     );
     const header = view.container.querySelector("[data-workspace-header]");
     expect(screen.getByText("Welcome, Junior Officer.")).toBeVisible();
+    expect(screen.getAllByRole("link", { name: "Team" })).toHaveLength(2);
+    expect(
+      screen.getByRole("link", { name: "Update my availability" }),
+    ).toHaveAttribute("href", "/team#my-availability");
     view.rerender(
       <WorkspaceFrame roleLabel="Junior Officer">
         <WorkspaceSkeleton variant="captions" />
@@ -65,7 +69,7 @@ describe("persistent workspace", () => {
     expect(screen.queryByText("Overview content")).toBeNull();
   });
 
-  it("scopes the transparent frame to Overview while preserving the mounted shell", () => {
+  it("keeps the authenticated frame across workspace pages", () => {
     route.pathname = "/overview";
     const view = render(
       <WorkspaceFrame roleLabel="Executive">
@@ -73,7 +77,8 @@ describe("persistent workspace", () => {
       </WorkspaceFrame>,
     );
     const frame = view.container.querySelector(".app-frame");
-    expect(frame).toHaveClass("app-frame-overview");
+    expect(frame).toHaveClass("app-frame-authenticated");
+    expect(screen.getAllByRole("link", { name: "Team" })).toHaveLength(2);
     route.pathname = "/projects";
     view.rerender(
       <WorkspaceFrame roleLabel="Executive">
@@ -81,6 +86,31 @@ describe("persistent workspace", () => {
       </WorkspaceFrame>,
     );
     expect(view.container.querySelector(".app-frame")).toBe(frame);
-    expect(frame).not.toHaveClass("app-frame-overview");
+    expect(frame).toHaveClass("app-frame-authenticated");
+  });
+
+  it("adds an Office control for leadership roles", () => {
+    route.pathname = "/office/reviews";
+    const view = render(
+      <WorkspaceFrame roleLabel="Director for Publicity" showOffice>
+        <p>Office</p>
+      </WorkspaceFrame>,
+    );
+    const officeLinks = screen.getAllByRole("link", { name: "Office" });
+    expect(officeLinks).toHaveLength(2);
+    for (const link of officeLinks) {
+      expect(link).toHaveAttribute("href", "/office");
+      expect(link).toHaveAttribute("aria-current", "page");
+    }
+    expect(
+      screen.getByRole("link", { name: "Open leadership office" }),
+    ).toHaveAttribute("href", "/office");
+    route.pathname = "/overview";
+    view.rerender(
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <p>Overview</p>
+      </WorkspaceFrame>,
+    );
+    expect(screen.queryByRole("link", { name: "Office" })).toBeNull();
   });
 });

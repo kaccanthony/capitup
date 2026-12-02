@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { UserCog, UserMinus, UserPlus, CalendarX, ShieldCheck, History, AlertCircle, X, Check, Clock } from "lucide-react";
+import { UserCog, UserMinus, UserPlus, CalendarX, ShieldCheck, History, X, Check } from "lucide-react";
 import {
   grantPresidentDesignationAction,
   revokePresidentDesignationAction,
@@ -53,10 +53,13 @@ type GovernanceOverview = {
 export function GovernancePanel({
   organizationId,
   overview,
+  members,
 }: {
   organizationId: string;
   overview: GovernanceOverview;
+  members: { membershipId: string; displayName: string; roles: string[] }[];
 }) {
+  const memberName = (id: string) => members.find((member) => member.membershipId === id)?.displayName ?? "Former member";
   const [grantDialog, setGrantDialog] = useState<{ open: boolean; membershipId: string }>({ open: false, membershipId: "" });
   const [revokeDialog, setRevokeDialog] = useState<{ open: boolean; membershipId: string; designationId: string }>({ open: false, membershipId: "", designationId: "" });
   const [unavailableDialog, setUnavailableDialog] = useState<{ open: boolean; membershipId: string }>({ open: false, membershipId: "" });
@@ -103,7 +106,7 @@ export function GovernancePanel({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium">Membership: {president.membership_id.slice(0, 8)}…</p>
+                      <p className="font-medium">{memberName(president.membership_id)}</p>
                       <p className="mt-1 text-xs text-[var(--text-muted)]">
                         Granted {new Date(president.granted_at).toLocaleString()} · Reason: {president.grant_reason}
                       </p>
@@ -137,14 +140,11 @@ export function GovernancePanel({
                 <form action={grantPresidentDesignationAction} className="mt-4 space-y-4">
                   <input name="organizationId" type="hidden" value={organizationId} />
                   <label className="block text-sm font-medium">
-                    Membership ID
-                    <input
-                      className={fieldClassName}
-                      name="membershipId"
-                      required
-                      inputMode="text"
-                      defaultValue={grantDialog.membershipId}
-                    />
+                    Officer
+                    <select className={fieldClassName} name="membershipId" required defaultValue={grantDialog.membershipId}>
+                      <option value="">Choose an officer</option>
+                      {members.filter((member) => member.roles.includes("executive")).map((member) => <option key={member.membershipId} value={member.membershipId}>{member.displayName}</option>)}
+                    </select>
                   </label>
                   <label className="block text-sm font-medium">
                     Reason (required)
@@ -246,7 +246,7 @@ export function GovernancePanel({
                 >
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <p className="font-medium">Membership: {u.membership_id.slice(0, 8)}…</p>
+                      <p className="font-medium">{memberName(u.membership_id)}</p>
                       <p className="mt-1 text-xs text-[var(--text-muted)]">
                         {new Date(u.starts_at).toLocaleString()}
                         {u.ends_at ? ` → ${new Date(u.ends_at).toLocaleString()}` : " (indefinite)"}
@@ -282,14 +282,11 @@ export function GovernancePanel({
                 <form action={markJuniorOfficerUnavailableAction} className="mt-4 space-y-4">
                   <input name="organizationId" type="hidden" value={organizationId} />
                   <label className="block text-sm font-medium">
-                    Membership ID
-                    <input
-                      className={fieldClassName}
-                      name="membershipId"
-                      required
-                      inputMode="text"
-                      defaultValue={unavailableDialog.membershipId}
-                    />
+                    Officer
+                    <select className={fieldClassName} name="membershipId" required defaultValue={unavailableDialog.membershipId}>
+                      <option value="">Choose an officer</option>
+                      {members.filter((member) => member.roles.includes("junior_officer")).map((member) => <option key={member.membershipId} value={member.membershipId}>{member.displayName}</option>)}
+                    </select>
                   </label>
                   <label className="block text-sm font-medium">
                     Reason (required)
@@ -398,7 +395,7 @@ export function GovernancePanel({
                     </span>
                   </div>
                   <p className="mt-2 text-xs text-[var(--text-secondary)]">
-                    Membership: {event.membership_id.slice(0, 8)}… · Actor: {event.actor_user_id.slice(0, 8)}…
+                    {memberName(event.membership_id)} · Recorded governance action
                   </p>
                   <p className="mt-1 text-xs text-[var(--text-muted)]">{event.reason}</p>
                 </li>

@@ -8,6 +8,8 @@ import type {
   CollaborationSuggestionKind,
   CollaborationSuggestionState,
   Json,
+  ProjectAssignmentRole,
+  WorkflowStepKind,
 } from "@/types/database";
 import type { ContentDetailDto } from "@/features/projects/data";
 import type { CollaborationEditorNode } from "@/features/collaboration/contracts";
@@ -59,6 +61,8 @@ export type CollaborationWorkspaceDto = {
   canSuggest: boolean;
   canReview: boolean;
   canReact: boolean;
+  canDirectOverride: boolean;
+  showWorkflowDecision: boolean;
   initialContent: CollaborationEditorNode;
   threads: CollaborationThreadDto[];
   suggestions: CollaborationSuggestionDto[];
@@ -69,6 +73,11 @@ export type CollaborationWorkspaceDto = {
     versionNumber: number;
     status: string;
     currentStep: string | null;
+    workflow: {
+      instanceId: string;
+      stepId: string;
+      stepKind: WorkflowStepKind;
+    } | null;
     reactions: {
       id: string;
       actorUserId: string;
@@ -236,6 +245,9 @@ export async function getCollaborationWorkspace(
   }
 
   let latestReview: CollaborationWorkspaceDto["latestReview"] = null;
+  let pendingWorkflow: NonNullable<
+    CollaborationWorkspaceDto["latestReview"]
+  >["workflow"] = null;
   if (latestVersionResult.data) {
     const latestVersion = latestVersionResult.data;
     const [
@@ -280,13 +292,23 @@ export async function getCollaborationWorkspace(
     if (workflowResult.data?.current_step_id) {
       const { data: step, error: stepError } = await client
         .from("workflow_instance_steps")
-        .select("kind,status")
+        .select("id,kind,status")
         .eq("id", workflowResult.data.current_step_id)
         .maybeSingle();
       if (stepError) throw new CollaborationAccessError();
       currentStep = step
         ? `${step.kind.replaceAll("_", " ")} · ${step.status.replaceAll("_", " ")}`
         : null;
+      if (
+        workflowResult.data.status === "in_review" &&
+        step?.status === "pending"
+      ) {
+        pendingWorkflow = {
+          instanceId: workflowResult.data.id,
+          stepId: step.id,
+          stepKind: step.kind,
+        };
+      }
     }
 
     latestReview = {
@@ -294,6 +316,7 @@ export async function getCollaborationWorkspace(
       versionNumber: latestVersion.version_number,
       status: workflowResult.data?.status ?? "submitted",
       currentStep,
+      workflow: pendingWorkflow,
       reactions: (reactionsResult.data ?? []).map((reaction) => ({
         id: reaction.id,
         actorUserId: reaction.actor_user_id,
@@ -329,6 +352,24 @@ export async function getCollaborationWorkspace(
     };
   }
 
+  const headRoles: readonly ProjectAssignmentRole[] = [
+    "publicity_head",
+    "co_project_head",
+    "project_head",
+  ];
+  const ownAssignments = await client
+    .from("project_assignments")
+    .select("role")
+    .eq("project_id", item.projectId)
+    .eq("membership_id", authorization.membershipId)
+    .is("revoked_at", null);
+  if (ownAssignments.error) throw new CollaborationAccessError();
+  const showWorkflowDecision =
+    capabilities.can_review ||
+    (ownAssignments.data ?? []).some((assignment) =>
+      headRoles.includes(assignment.role),
+    );
+
   return {
     currentUserId: authorization.userId,
     roomId: collaborationRoomId(item.organizationId, item.id),
@@ -337,6 +378,8 @@ export async function getCollaborationWorkspace(
     canSuggest: capabilities.can_suggest,
     canReview: capabilities.can_review,
     canReact: capabilities.can_suggest,
+    canDirectOverride: authorization.roles.includes("publicity_director"),
+    showWorkflowDecision,
     initialContent: initialDocument(item),
     threads: (threadsResult.data ?? []).map((thread) => ({
       id: thread.id,

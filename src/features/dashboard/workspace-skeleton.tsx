@@ -1,5 +1,5 @@
 type Variant =
-  "overview" | "captions" | "calendar" | "archive" | "projects" | "detail";
+  "overview" | "captions" | "calendar" | "archive" | "projects" | "detail" | "team";
 
 const cardCounts: Record<Variant, number> = {
   overview: 3,
@@ -8,6 +8,7 @@ const cardCounts: Record<Variant, number> = {
   archive: 4,
   projects: 4,
   detail: 3,
+  team: 6,
 };
 
 export function WorkspaceSkeleton({ variant }: { variant: Variant }) {

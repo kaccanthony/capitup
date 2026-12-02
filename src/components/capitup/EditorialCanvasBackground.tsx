@@ -47,18 +47,16 @@ const GRID = 32;
 const TILE = GRID * 4;
 const RADIUS = 320;
 const MARKS = [
-  "#",
-  "@",
-  "“ ”",
-  "//",
-  "DRAFT",
-  "LIVE",
-  "HOOK",
-  "SYNC",
-  "#",
-  "//",
+  "CHA2GEF0RWARD",
+  "ACMSynapse",
+  "// PUBLICITY",
+  "SYNC_OK",
+  "DRAFT -> LIVE",
+  "[ SIGNAL ]",
+  "REVIEW / 02",
+  "CAPITUP //",
 ];
-const GHOST_LABELS = ["Copy", "Review", "Lead"];
+const GHOST_LABELS = ["SYNC_OK", "DRAFT -> LIVE", "// PUBLICITY"];
 const clamp = (value: number, min: number, max: number) =>
   Math.max(min, Math.min(max, value));
 
@@ -231,6 +229,7 @@ export function EditorialCanvasBackground({
     let frameId = 0;
     let focusFrameId = 0;
     let lastTime = 0;
+    let sceneTime = 0;
     let typing = false;
     let opacity = 1;
     let opacityFrom = 1;
@@ -375,20 +374,26 @@ export function EditorialCanvasBackground({
           const distance = Math.hypot(a.x - b.x, a.y - b.y);
           if (distance >= 160) continue;
           const midX = (a.x + b.x) / 2;
-          const midY = (a.y + b.y) / 2 - Math.min(18, distance * 0.1);
-          physicsContext.strokeStyle = color((1 - distance / 160) * 0.12);
+          const progress = ((sceneTime * 0.00015 + first * 0.17 + second * 0.11) % 1);
+          const packetX = progress < 0.5 ? a.x + (midX - a.x) * progress * 2 : midX + (b.x - midX) * (progress - 0.5) * 2;
+          const packetY = progress < 0.5 ? a.y : a.y + (b.y - a.y) * (progress - 0.5) * 2;
+          physicsContext.strokeStyle = color((1 - distance / 160) * 0.2);
           physicsContext.lineWidth = 0.75;
           physicsContext.beginPath();
           physicsContext.moveTo(a.x, a.y);
-          physicsContext.quadraticCurveTo(midX, midY, b.x, b.y);
+          physicsContext.lineTo(midX, a.y);
+          physicsContext.lineTo(midX, b.y);
+          physicsContext.lineTo(b.x, b.y);
           physicsContext.stroke();
-          const left = Math.min(a.x, b.x, midX) - 3;
-          const top = Math.min(a.y, b.y, midY) - 3;
+          physicsContext.fillStyle = "rgba(250,223,102,0.55)";
+          physicsContext.fillRect(packetX - 1.5, packetY - 1.5, 3, 3);
+          const left = Math.min(a.x, b.x, midX) - 4;
+          const top = Math.min(a.y, b.y) - 4;
           physicsRects.push({
             x: left,
             y: top,
-            width: Math.max(a.x, b.x, midX) - left + 3,
-            height: Math.max(a.y, b.y, midY) - top + 3,
+            width: Math.max(a.x, b.x, midX) - left + 4,
+            height: Math.max(a.y, b.y) - top + 4,
           });
         }
       }
@@ -397,23 +402,26 @@ export function EditorialCanvasBackground({
         physicsContext.save();
         physicsContext.translate(orb.x, orb.y);
         physicsContext.scale(1 + orb.squash, 1 - orb.squash * 0.35);
-        const fill = physicsContext.createRadialGradient(
-          -radius * 0.25,
-          -radius * 0.25,
-          0,
-          0,
-          0,
-          radius,
-        );
-        fill.addColorStop(0, `rgba(250,223,102,${0.08 * orb.depth})`);
-        fill.addColorStop(0.45, color(0.12 * orb.depth));
-        fill.addColorStop(1, "rgba(8,9,13,0.03)");
-        physicsContext.fillStyle = fill;
-        physicsContext.strokeStyle = color(0.22 * orb.depth);
+        physicsContext.fillStyle = "rgba(8,9,13,0.18)";
+        physicsContext.strokeStyle = color(0.38 * orb.depth);
         physicsContext.lineWidth = 1;
         physicsContext.beginPath();
-        physicsContext.arc(0, 0, radius, 0, Math.PI * 2);
+        for (let corner = 0; corner < 8; corner++) {
+          const angle = (corner / 8) * Math.PI * 2 + Math.PI / 8;
+          const x = Math.cos(angle) * radius;
+          const y = Math.sin(angle) * radius;
+          if (corner === 0) physicsContext.moveTo(x, y);
+          else physicsContext.lineTo(x, y);
+        }
+        physicsContext.closePath();
         physicsContext.fill();
+        physicsContext.stroke();
+        physicsContext.strokeStyle = "rgba(250,223,102,0.35)";
+        physicsContext.beginPath();
+        physicsContext.moveTo(-radius * 0.3, 0);
+        physicsContext.lineTo(radius * 0.3, 0);
+        physicsContext.moveTo(0, -radius * 0.3);
+        physicsContext.lineTo(0, radius * 0.3);
         physicsContext.stroke();
         physicsContext.restore();
         const padding = radius * 1.4 + 3;
@@ -640,7 +648,7 @@ export function EditorialCanvasBackground({
         );
         element.style.filter = `blur(${(1 - tokens[index].depth) * 1.2}px)`;
       });
-      place(lastTime, !motion.matches);
+      place(sceneTime, !motion.matches);
       draw();
       drawPhysics();
       root.dataset.orbCount = String(orbs.length);
@@ -650,6 +658,7 @@ export function EditorialCanvasBackground({
     const animate = (now: number) => {
       const delta = lastTime ? Math.min(64, now - lastTime) : 16.67;
       lastTime = now;
+      sceneTime += delta * (typing ? 0.25 : 1);
       pointerVelocity.x =
         (pointerVelocity.x + (pointer.x - easedPointer.x) * 0.07) * 0.78;
       pointerVelocity.y =
@@ -665,7 +674,7 @@ export function EditorialCanvasBackground({
       root.style.opacity = String(opacity);
       ghosts.forEach((ghost) => {
         if (ghost.dwell > 0) {
-          ghost.dwell = Math.max(0, ghost.dwell - delta);
+          ghost.dwell = Math.max(0, ghost.dwell - delta * (typing ? 0.25 : 1));
           if (ghost.dwell === 0) {
             ghost.curve = curveBetween(
               ghost.curve.to,
@@ -676,7 +685,7 @@ export function EditorialCanvasBackground({
             ghost.duration = 12000 + Math.random() * 8000;
           }
         } else {
-          ghost.elapsed = Math.min(ghost.duration, ghost.elapsed + delta);
+          ghost.elapsed = Math.min(ghost.duration, ghost.elapsed + delta * (typing ? 0.25 : 1));
           if (ghost.elapsed === ghost.duration) {
             ghost.dwell = 700 + Math.random() * 600;
             ghost.rippleAt = now;
@@ -690,7 +699,7 @@ export function EditorialCanvasBackground({
         delta,
         typing ? 0.25 : 1,
       );
-      place(now, true);
+      place(sceneTime, true);
       draw();
       drawPhysics();
       frameId = requestAnimationFrame(animate);
@@ -712,7 +721,11 @@ export function EditorialCanvasBackground({
       if (motion.matches || document.hidden) {
         stop();
         if (motion.matches) {
-          easedPointer = { x: width / 2, y: height / 2 };
+          pointer = { x: width / 2, y: height / 2 };
+          easedPointer = { ...pointer };
+          pointerVelocity.x = 0;
+          pointerVelocity.y = 0;
+          pulses = [];
           opacity = typing ? 0.6 : 1;
           root.style.opacity = String(opacity);
           place(0, false);
@@ -720,6 +733,9 @@ export function EditorialCanvasBackground({
           drawPhysics();
         }
       } else {
+        easedPointer = { ...pointer };
+        pointerVelocity.x = 0;
+        pointerVelocity.y = 0;
         start();
       }
     };

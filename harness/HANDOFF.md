@@ -1,5 +1,91 @@
 # CapItUp Development Handoff
 
+Read this section before changing leadership, office, team, governance, review, style, or workflow screens. Do not rebuild these routes or invent a second admin area.
+
+## Latest update - 2026-12-01 Leadership office
+
+Requested work: check whether Publicity Director, P.R.O., Executive, and Organization Admin have a screen for each function they already have, including adding and removing organization roles and project assignments. Where a screen was missing, build it and add buttons that open it from the app.
+
+That work is implemented locally and is **not hosted-verified**. Authorization still lives in existing Supabase RPCs and RLS. The office pages are navigation and forms over those RPCs. Hidden buttons are not the permission check.
+
+### What already existed and was left in place
+
+- `/team` covers availability, caption reassignment, and temporary writer coverage. Director and P.R.O. use that page. It was not replaced. Functional roles (Copywriter, Campaign Lead, Reviewer / QA, Scheduler) were removed before `20261130000100_phase_08_team_management.sql` was applied or committed. Do not add them back. They were organization-wide display labels with no project, event, or permission effect. Project staffing stays on project assignments.
+- President designation and Junior Officer unavailability already lived on `/settings/governance`. That page now redirects to `/office/governance`. The governance panel and its actions were reused. Their return path is `/office/governance`.
+- Review, project-assignment, style, and workflow RPCs already existed. The new UI calls them. It does not reimplement their rules.
+
+### Routes
+
+All of these sit under the `(workspace)` layout:
+
+| Route | Who the page admits | What it does |
+| --- | --- | --- |
+| `/office` | Director, P.R.O., Executive, or Org Admin | Hub of the buttons that role can use |
+| `/office/governance` | Same four roles | President designation and Junior Officer unavailability |
+| `/office/reviews` | Director, P.R.O., or Executive | Captions in review, with the current-step decision form |
+| `/office/assignments` | Director or Org Admin | Grant or revoke project roles by member name |
+| `/office/access` | Org Admin only | Invite, change claimed membership status, grant or revoke an organization role |
+| `/office/styles` | Director, P.R.O., or Executive can open it; only Director or P.R.O. can author | Create a style profile, append a version, activate a version |
+| `/office/workflows` | Director or Org Admin | Create a blank or standard Director-then-P.R.O. template and add ordered steps |
+
+`requireOfficeCapability` in `src/features/office/guard.ts` requires an active membership and the matching flag from `officeCapabilities`. Anyone else is redirected to `/overview`. Missing Supabase client redirects to `/login`.
+
+Junior Officers do not see Office. Executives can open governance, reviews, and styles, and they cannot author styles or record a Director Override. P.R.O. can open team, governance, reviews, and styles. Only a Publicity Director can submit a Director Override. Only an Org Admin can open organization access.
+
+### Buttons that open the office
+
+- Desktop rail and mobile nav gain an **Office** item only when `showOffice` is true. `(workspace)/layout.tsx` passes that flag into `WorkspaceFrame`.
+- The workspace header adds **Open leadership office** next to **Update my availability** for the same people.
+- `/team` shows **Open leadership office** for those roles.
+- A project page shows **Open project roles** (`/office/assignments`) inside the existing manage-project section. The assignments page still rejects anyone who is not a Director or Org Admin.
+- A caption collaboration page shows `ReviewDecisionForm` under live review status when a workflow step is pending. `returnTo` is limited to `/office`, `/office/...`, and `/projects/...`.
+
+### Server actions
+
+`src/features/office/actions.ts` validates with Zod, checks the office capability, then calls the existing trusted function:
+
+- `decideReviewStepAction` → `decide_workflow_step`
+- `directorOverrideAction` → `director_override_workflow` (Director only, reason required)
+- `grantProjectRoleAction` / `revokeProjectRoleAction` → `assign_project_member` / `revoke_project_assignment`
+- `inviteMemberAction`, `setMembershipStatusAction`, `grantAccessRoleAction`, `revokeAccessRoleAction` → the existing admin helpers in `src/lib/auth/admin.ts`
+- `createStyleProfileAction`, `appendStyleVersionAction`, `activateStyleVersionAction` → the AI style-profile RPCs
+- `createWorkflowTemplateAction`, `createStandardWorkflowAction`, `addWorkflowStepAction` → `create_workflow_template` and `add_workflow_template_step`
+
+Membership status and organization-role forms render only for a **claimed** membership. An unclaimed invitation gets an explanatory note instead of those controls.
+
+### Database
+
+`supabase/migrations/20261201000100_leadership_office.sql` is local and **unapplied**. It adds `list_organization_workflow_templates(uuid)` because workflow templates had no browser SELECT grant. The function is `security definer`, requires an active membership, and allows only `publicity_director` or `org_admin`. Execute is granted to `authenticated` and revoked from `public` and `anon`. Do not edit or reapply earlier migrations. Do not apply this file without a separate hosted-development authorization and a ledger check.
+
+`WorkflowStepKind` in `src/types/database.ts` includes `publicity_head`, `co_project_head`, `project_head`, `publicity_director`, `pro`, `president`, and `junior_officer_unanimous`. Function signatures for the office RPCs were added there too.
+
+### Files
+
+- `src/features/office/`: `capabilities.ts`, `schemas.ts`, `labels.ts`, `actions.ts`, `data.ts`, `guard.ts`, `notice.tsx`, `review-decision.tsx`
+- `src/app/(workspace)/office/`: hub, governance, reviews, assignments, access, styles, workflows, and `loading.tsx`
+- `src/app/settings/governance/page.tsx` redirects to `/office/governance`
+- Navigation and entry buttons: `src/app/(workspace)/layout.tsx`, `src/features/dashboard/workspace-frame.tsx`, `src/app/(workspace)/team/page.tsx`, `src/app/(workspace)/projects/[projectId]/page.tsx`, `src/features/collaboration/collaboration-workspace.tsx`
+- Context note: `harness/context/team-management.md`
+- Tests: `tests/unit/office-capabilities.test.ts`, `tests/unit/review-decision.test.tsx`, `tests/unit/leadership-office-migration.test.ts`, plus updates to `tests/unit/workspace-layout.test.tsx` and `tests/unit/overview-background-css.test.ts`
+
+### Checks that were actually run
+
+- Focused Vitest: 5 files, 11 tests passed (`office-capabilities`, `review-decision`, `leadership-office-migration`, `workspace-layout`, `overview-background-css`).
+- `npm.cmd run typecheck` passed. An earlier `npx tsc` failed because this repo has no local `npx` wrapper; use the npm script.
+- Touched-file ESLint passed.
+- Prettier was run on the new TypeScript files. Prettier has no parser for the `.sql` migration, so that file was excluded from the Prettier invocation.
+
+### Not done
+
+- No authenticated browser pass of `/office` or its subpages. `/overview` and these routes redirect to login without a session.
+- No PostgreSQL execution, RLS matrix, hosted migration, Docker, credential use, deployment, commit, or push.
+- Workflow template listing stays empty until `20261201000100_leadership_office.sql` is applied. Creating templates still depends on the earlier workflow RPCs already being present in that database.
+- There is still no separate Approval Queue route and no Notion sync screen. Notion remains paused.
+
+### Next task, only if asked
+
+In an explicitly authorized isolated development database, inspect the migration ledger and apply only missing forward migrations, including `20261130000100_phase_08_team_management.sql` and `20261201000100_leadership_office.sql` if they are absent. Then sign in as Director, P.R.O., Executive, Org Admin, and Junior Officer and confirm each office route admits or redirects as the table above says. Do not reapply recorded migrations and do not use production.
+
 ## Latest update - 2026-11-15 Phase 07 Notion integration offline implementation
 
 - Phase 07 is locally implemented but not hosted-verified or complete. The new forward-only, unapplied migration is `supabase/migrations/20261115000200_phase_07_notion_integration.sql`; its pending hosted pgTAP/RLS proof is `supabase/tests/notion_integration_rls.test.sql` (10 assertions). Do not edit or reapply any recorded earlier migration.

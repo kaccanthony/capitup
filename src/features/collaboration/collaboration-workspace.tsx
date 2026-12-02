@@ -18,6 +18,7 @@ import {
   ySyncPluginKey,
 } from "y-prosemirror";
 import { Check, CircleAlert, MessageSquareText, Users } from "lucide-react";
+import { ReviewDecisionForm } from "@/features/office/review-decision";
 import { useRouter } from "next/navigation";
 import {
   createCollaborationSuggestionAction,
@@ -828,6 +829,16 @@ function CollaborationEditor({
                     : ""}
                 </p>
               </div>
+              {workspace.showWorkflowDecision &&
+                workspace.latestReview.workflow && (
+                  <ReviewDecisionForm
+                    instanceId={workspace.latestReview.workflow.instanceId}
+                    stepId={workspace.latestReview.workflow.stepId}
+                    stepKind={workspace.latestReview.workflow.stepKind}
+                    returnTo={`/projects/${projectId}/content/${contentItemId}`}
+                    canDirectOverride={workspace.canDirectOverride}
+                  />
+                )}
 
               <div className="rounded-xl border border-white/8 bg-black/10 p-3">
                 <p className="text-sm font-semibold">Submission evidence</p>

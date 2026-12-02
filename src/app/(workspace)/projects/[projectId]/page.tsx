@@ -2,10 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
-import {
-  assignProjectMemberAction,
-  updateProjectAction,
-} from "@/features/projects/actions";
+import { updateProjectAction } from "@/features/projects/actions";
 import {
   getAccessibleProject,
   getControlledTaxonomy,
@@ -189,55 +186,18 @@ export default async function ProjectPage({
                 aria-labelledby="assign-member-title"
               >
                 <h2 id="assign-member-title" className="text-lg font-semibold">
-                  Grant project assignment
+                  Project roles
                 </h2>
-                <p className="mt-2 text-xs leading-5 text-[var(--text-muted)]">
-                  Use the active organization membership ID from the reviewed
-                  access-administration workflow.
+                <p className="mt-2 text-sm leading-6 text-[var(--text-secondary)]">
+                  Add or remove publicity head, project head, writer, and viewer
+                  assignments from the leadership office.
                 </p>
-                <form
-                  action={assignProjectMemberAction}
-                  className="mt-5 space-y-4"
+                <Link
+                  className={`${primaryButtonClassName} mt-4`}
+                  href="/office/assignments"
                 >
-                  <input type="hidden" name="projectId" value={project.id} />
-                  <label className="block text-sm font-medium">
-                    Membership ID
-                    <input
-                      className={fieldClassName}
-                      name="membershipId"
-                      required
-                      inputMode="text"
-                    />
-                  </label>
-                  <label className="block text-sm font-medium">
-                    Project role
-                    <select
-                      className={fieldClassName}
-                      name="role"
-                      defaultValue="viewer"
-                    >
-                      <option value="publicity_head">Publicity head</option>
-                      <option value="co_project_head">Co-project head</option>
-                      <option value="project_head">Project head</option>
-                      <option value="writer">Writer</option>
-                      <option value="viewer">Viewer</option>
-                    </select>
-                  </label>
-                  <label className="block text-sm font-medium">
-                    Ends at{" "}
-                    <span className="text-[var(--text-muted)]">
-                      (optional ISO timestamp)
-                    </span>
-                    <input
-                      className={fieldClassName}
-                      name="endsAt"
-                      placeholder="2026-12-31T16:00:00.000Z"
-                    />
-                  </label>
-                  <button className={primaryButtonClassName} type="submit">
-                    Grant assignment
-                  </button>
-                </form>
+                  Open project roles
+                </Link>
               </section>
             </>
           )}

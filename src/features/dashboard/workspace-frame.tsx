@@ -9,27 +9,38 @@ import {
   FileText,
   FolderKanban,
   House,
+  ShieldCheck,
+  UsersRound,
 } from "lucide-react";
 import { BrandMark } from "@/components/capitup/brand-mark";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { NotificationCenter } from "@/features/notifications/notification-center";
 
-const navigation = [
+const baseNavigation = [
   { href: "/overview", label: "Overview", icon: House },
   { href: "/captions", label: "Captions", icon: FileText },
   { href: "/projects", label: "Projects", icon: FolderKanban },
   { href: "/calendar", label: "Calendar", icon: CalendarDays },
   { href: "/archive", label: "Archive", icon: Archive },
+  { href: "/team", label: "Team", icon: UsersRound },
 ];
 
 export function WorkspaceFrame({
   children,
   roleLabel,
+  showOffice = false,
 }: {
   children: ReactNode;
   roleLabel: string;
+  showOffice?: boolean;
 }) {
   const pathname = usePathname();
+  const navigation = showOffice
+    ? [
+        ...baseNavigation,
+        { href: "/office", label: "Office", icon: ShieldCheck },
+      ]
+    : baseNavigation;
   const activeHref = navigation.find(
     (item) => pathname === item.href || pathname.startsWith(`${item.href}/`),
   )?.href;
@@ -40,9 +51,7 @@ export function WorkspaceFrame({
         Skip to workspace
       </a>
       <NotificationCenter />
-      <div
-        className={`app-frame app-frame-authenticated${pathname === "/overview" ? " app-frame-overview" : ""}`}
-      >
+      <div className="app-frame app-frame-authenticated">
         <nav className="nav-rail" aria-label="Primary navigation">
           <div className="flex justify-center py-1">
             <BrandMark compact />
@@ -84,6 +93,23 @@ export function WorkspaceFrame({
                 <p className="text-xl font-semibold tracking-tight">
                   Welcome, {roleLabel}.
                 </p>
+                <Link
+                  href="/team#my-availability"
+                  className="text-xs text-[var(--lavender-soft)] hover:underline"
+                >
+                  Update my availability
+                </Link>
+                {showOffice && (
+                  <>
+                    {" · "}
+                    <Link
+                      href="/office"
+                      className="text-xs text-[var(--lavender-soft)] hover:underline"
+                    >
+                      Open leadership office
+                    </Link>
+                  </>
+                )}
               </div>
               <span className="hidden md:inline-flex">
                 <LogoutButton />
@@ -94,21 +120,23 @@ export function WorkspaceFrame({
         </div>
       </div>
       <nav className="mobile-navigation" aria-label="Mobile navigation">
-        {navigation.slice(0, 4).map((item) => {
-          const Icon = item.icon;
-          const active = item.href === activeHref;
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={active ? "page" : undefined}
-              className={`mobile-nav-item ${active ? "mobile-nav-item-active" : ""}`}
-            >
-              <Icon aria-hidden="true" className="size-5" />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
+        {navigation
+          .filter((item) => item.href !== "/archive")
+          .map((item) => {
+            const Icon = item.icon;
+            const active = item.href === activeHref;
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-current={active ? "page" : undefined}
+                className={`mobile-nav-item ${active ? "mobile-nav-item-active" : ""}`}
+              >
+                <Icon aria-hidden="true" className="size-5" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
       </nav>
     </div>
   );

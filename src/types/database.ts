@@ -9,6 +9,13 @@ export type Json =
 export type OrganizationRole =
   "junior_officer" | "publicity_director" | "pro" | "executive" | "org_admin";
 
+export type MemberAvailabilityStatus =
+  | "available"
+  | "unavailable"
+  | "busy"
+  | "delegated";
+export type MemberAvailabilityReason = "academic" | "personal" | "other";
+
 export type OrganizationMembershipStatus =
   "invited" | "active" | "suspended" | "expired";
 
@@ -57,7 +64,13 @@ export type WorkflowInstanceStatus =
 export type WorkflowStepStatus =
   "pending" | "approved" | "changes_requested" | "skipped";
 export type WorkflowStepKind =
-  "publicity_director" | "pro" | "president" | "junior_officer_unanimous";
+  | "publicity_head"
+  | "co_project_head"
+  | "project_head"
+  | "publicity_director"
+  | "pro"
+  | "president"
+  | "junior_officer_unanimous";
 
 export type DestinationLimitClassification =
   | "platform_based"
@@ -294,6 +307,37 @@ export type Database = {
         Update: Partial<
           Database["public"]["Tables"]["organization_role_assignments"]["Insert"]
         >;
+        Relationships: NoRelationships;
+      };
+      organization_member_availability: {
+        Row: {
+          membership_id: string;
+          organization_id: string;
+          status: MemberAvailabilityStatus;
+          reason_category: MemberAvailabilityReason | null;
+          reason: string | null;
+          unavailable_until: string | null;
+          backup_membership_id: string | null;
+          updated_by_user_id: string;
+          updated_at: string;
+        };
+        Insert: never;
+        Update: never;
+        Relationships: NoRelationships;
+      };
+      organization_member_availability_events: {
+        Row: {
+          id: string;
+          organization_id: string;
+          membership_id: string;
+          actor_user_id: string;
+          previous_status: MemberAvailabilityStatus | null;
+          new_status: MemberAvailabilityStatus;
+          reason: string;
+          occurred_at: string;
+        };
+        Insert: never;
+        Update: never;
         Relationships: NoRelationships;
       };
       access_security_events: {
@@ -1154,6 +1198,82 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      can_grant_president_designation: { Args: { p_organization_id: string }; Returns: boolean };
+      get_team_roster: { Args: { p_organization_id: string }; Returns: Json };
+      get_team_coverage_work: { Args: { p_organization_id: string }; Returns: Json };
+      get_team_project_assignments: { Args: { p_organization_id: string }; Returns: Json };
+      get_team_projects: { Args: { p_organization_id: string }; Returns: Json };
+      list_organization_workflow_templates: {
+        Args: { p_organization_id: string };
+        Returns: Json;
+      };
+      decide_workflow_step: {
+        Args: {
+          p_instance_id: string;
+          p_expected_step_id: string;
+          p_action: string;
+          p_reason?: string | null;
+        };
+        Returns: boolean;
+      };
+      director_override_workflow: {
+        Args: { p_instance_id: string; p_reason: string };
+        Returns: boolean;
+      };
+      create_workflow_template: {
+        Args: {
+          p_organization_id: string;
+          p_name: string;
+          p_allow_director_override: boolean;
+        };
+        Returns: string;
+      };
+      add_workflow_template_step: {
+        Args: {
+          p_template_id: string;
+          p_step_order: number;
+          p_kind: WorkflowStepKind;
+          p_required?: boolean;
+        };
+        Returns: string;
+      };
+      create_ai_style_profile: {
+        Args: {
+          p_organization_id: string;
+          p_project_id: string | null;
+          p_scope: string;
+          p_name: string;
+          p_rules: Json;
+        };
+        Returns: string;
+      };
+      append_ai_style_profile_version: {
+        Args: { p_profile_id: string; p_rules: Json };
+        Returns: string;
+      };
+      activate_ai_style_profile_version: {
+        Args: { p_profile_id: string; p_version_id: string };
+        Returns: boolean;
+      };
+      set_member_availability: {
+        Args: {
+          p_membership_id: string;
+          p_status: MemberAvailabilityStatus;
+          p_reason_category: MemberAvailabilityReason | null;
+          p_reason: string;
+          p_unavailable_until?: string | null;
+          p_backup_membership_id?: string | null;
+        };
+        Returns: boolean;
+      };
+      reassign_content_responsibility: {
+        Args: { p_content_assignment_id: string; p_target_project_assignment_id: string; p_expected_content_version: number; p_reason: string };
+        Returns: string;
+      };
+      assign_temporary_coverage: {
+        Args: { p_project_id: string; p_membership_id: string; p_role: ProjectAssignmentRole; p_ends_at: string; p_reason: string };
+        Returns: string;
+      };
       claim_current_membership: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -1501,6 +1621,8 @@ export type Database = {
       };
     };
     Enums: {
+      member_availability_status: MemberAvailabilityStatus;
+      member_availability_reason: MemberAvailabilityReason;
       organization_role: OrganizationRole;
       organization_membership_status: OrganizationMembershipStatus;
       allowlist_entry_status: AllowlistEntryStatus;

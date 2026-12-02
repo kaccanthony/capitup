@@ -29,12 +29,14 @@ const physicsContext = {
   scale: vi.fn(),
   arc: vi.fn(),
   fill: vi.fn(),
+  closePath: vi.fn(),
 };
 
 let reduced = false;
 let frameId = 0;
 let pending: FrameRequestCallback[] = [];
 let cancelled: number[] = [];
+const motionChange: { current: (() => void) | null } = { current: null };
 
 function flushFrames() {
   const callbacks = pending;
@@ -47,6 +49,7 @@ beforeEach(() => {
   frameId = 0;
   pending = [];
   cancelled = [];
+  motionChange.current = null;
   context.clearRect.mockClear();
   context.fillRect.mockClear();
   context.drawImage.mockClear();
@@ -60,12 +63,20 @@ beforeEach(() => {
     },
   );
   vi.stubGlobal("matchMedia", (query: string) => ({
-    matches: query.includes("reduce") ? reduced : false,
+    get matches() {
+      return query.includes("reduce") ? reduced : false;
+    },
     media: query,
     onchange: null,
     addListener: vi.fn(),
     removeListener: vi.fn(),
-    addEventListener: vi.fn(),
+    addEventListener: vi.fn(
+      (type: string, listener: EventListenerOrEventListenerObject) => {
+        if (type === "change" && typeof listener === "function") {
+          motionChange.current = () => listener(new Event("change"));
+        }
+      },
+    ),
     removeEventListener: vi.fn(),
     dispatchEvent: vi.fn(),
   }));
@@ -137,7 +148,9 @@ describe("EditorialCanvasBackground", () => {
         root.querySelectorAll(".editorial-canvas-bg__ghost-label"),
         (label) => label.textContent,
       ),
-    ).toEqual(["Copy", "Review", "Lead"]);
+    ).toEqual(["SYNC_OK", "DRAFT -> LIVE", "// PUBLICITY"]);
+    expect(physicsContext.closePath).toHaveBeenCalled();
+    expect(physicsContext.createRadialGradient).not.toHaveBeenCalled();
   });
 
   it("paints one static frame and schedules no animation for reduced motion", () => {
@@ -149,6 +162,39 @@ describe("EditorialCanvasBackground", () => {
     expect(root.dataset.ready).toBe("true");
     expect(pending).toHaveLength(0);
     expect(context.fillRect).toHaveBeenCalled();
+  });
+
+  it("resets stale pointer momentum when reduced motion is toggled", () => {
+    const { container } = render(<EditorialCanvasBackground />);
+    const root = rootOf(container);
+    fireEvent.pointerMove(window, { clientX: 1000, clientY: 100 });
+    flushFrames();
+
+    reduced = true;
+    motionChange.current?.();
+    expect(root.dataset.reducedMotion).toBe("true");
+    expect(context.createRadialGradient).toHaveBeenLastCalledWith(
+      640,
+      400,
+      0,
+      640,
+      400,
+      320,
+    );
+
+    fireEvent.pointerMove(window, { clientX: 900, clientY: 200 });
+    reduced = false;
+    motionChange.current?.();
+    flushFrames();
+    expect(root.dataset.reducedMotion).toBe("false");
+    expect(context.createRadialGradient).toHaveBeenLastCalledWith(
+      900,
+      200,
+      0,
+      900,
+      200,
+      320,
+    );
   });
 
   it("hides tokens at tiny and zero viewports without throwing", () => {
