@@ -2,6 +2,13 @@
 
 Read this section before changing leadership, office, team, governance, review, style, or workflow screens. Do not rebuild these routes or invent a second admin area.
 
+## Latest update - 2026-12-02 Profile, workspace opacity, and legal notices
+
+- `/profile` lets an active member edit display name, bio, an https avatar address, and theme (`synapse` or `quiet`). The organization role and institutional identifier are disabled fields. `update_own_profile` updates only `profiles` for `auth.uid()` and does not touch `organization_role_assignments`.
+- There is no `owner` role. Organization rename and description are limited to `org_admin` through `update_organization_details` at `/office/organization`. The slug is not editable. The migration is `supabase/migrations/20261202000100_profile_organization_settings.sql` and is unapplied.
+- Overview keeps the 73% frosted cards. Every other workspace route uses `app-frame-workspace` with a 94% frame and 96% panels. Quiet theme makes surfaces solid, including Overview.
+- Privacy Policy, Terms of Use & Conditions, and Cookies Notice are buttons in the bottom-right `LegalNotices` dock. They open a dialog. The copy matches current auth cookies, database records, Liveblocks, the Gemini refusal boundary, and the inactive Notion import. No advertising cookie is set.
+
 ## Latest update - 2026-12-01 Leadership office
 
 Requested work: check whether Publicity Director, P.R.O., Executive, and Organization Admin have a screen for each function they already have, including adding and removing organization roles and project assignments. Where a screen was missing, build it and add buttons that open it from the app.

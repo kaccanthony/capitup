@@ -4,6 +4,7 @@ import { Inter, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { EditorialCanvasBackground } from "@/components/capitup/EditorialCanvasBackground";
 import { VersionVisibilityToggle } from "@/components/capitup/version-visibility-toggle";
+import { LegalNotices } from "@/features/legal/legal-notices";
 
 const bodyFont = Inter({
   subsets: ["latin"],
@@ -39,6 +40,7 @@ export default function RootLayout({
       >
         <EditorialCanvasBackground />
         <div className="app-content-layer">{children}</div>
+        <LegalNotices />
         <VersionVisibilityToggle />
       </body>
     </html>

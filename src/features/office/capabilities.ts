@@ -7,6 +7,7 @@ export type OfficeCapabilities = {
   reviews: boolean;
   assignments: boolean;
   access: boolean;
+  organization: boolean;
   styles: boolean;
   workflows: boolean;
   canAuthorStyles: boolean;
@@ -35,6 +36,7 @@ export function officeCapabilities(
     reviews: director || pro || executive,
     assignments: director || admin,
     access: admin,
+    organization: admin,
     styles: director || pro || executive,
     workflows: director || admin,
     canAuthorStyles: editorialLead,
@@ -74,6 +76,14 @@ export function officeLinks(capabilities: OfficeCapabilities): OfficeLink[] {
       label: "Project roles",
       description:
         "Add or remove a project role such as publicity head, project head, writer, or viewer.",
+    });
+  }
+  if (capabilities.organization) {
+    links.push({
+      href: "/office/organization",
+      label: "Organization settings",
+      description:
+        "Rename the organization and update its description. The slug stays fixed.",
     });
   }
   if (capabilities.access) {

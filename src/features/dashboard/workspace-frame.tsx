@@ -15,6 +15,7 @@ import {
 import { BrandMark } from "@/components/capitup/brand-mark";
 import { LogoutButton } from "@/features/auth/logout-button";
 import { NotificationCenter } from "@/features/notifications/notification-center";
+import type { ProfileTheme } from "@/types/database";
 
 const baseNavigation = [
   { href: "/overview", label: "Overview", icon: House },
@@ -29,12 +30,15 @@ export function WorkspaceFrame({
   children,
   roleLabel,
   showOffice = false,
+  theme = "synapse",
 }: {
   children: ReactNode;
   roleLabel: string;
   showOffice?: boolean;
+  theme?: ProfileTheme;
 }) {
   const pathname = usePathname();
+  const overview = pathname === "/overview";
   const navigation = showOffice
     ? [
         ...baseNavigation,
@@ -51,7 +55,10 @@ export function WorkspaceFrame({
         Skip to workspace
       </a>
       <NotificationCenter />
-      <div className="app-frame app-frame-authenticated">
+      <div
+        className={`app-frame app-frame-authenticated ${overview ? "app-frame-overview" : "app-frame-workspace"}`}
+        data-theme={theme}
+      >
         <nav className="nav-rail" aria-label="Primary navigation">
           <div className="flex justify-center py-1">
             <BrandMark compact />
@@ -93,6 +100,13 @@ export function WorkspaceFrame({
                 <p className="text-xl font-semibold tracking-tight">
                   Welcome, {roleLabel}.
                 </p>
+                <Link
+                  href="/profile"
+                  className="text-xs text-[var(--lavender-soft)] hover:underline"
+                >
+                  Your profile
+                </Link>
+                {" · "}
                 <Link
                   href="/team#my-availability"
                   className="text-xs text-[var(--lavender-soft)] hover:underline"

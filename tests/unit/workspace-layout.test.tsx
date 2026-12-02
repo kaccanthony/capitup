@@ -78,6 +78,7 @@ describe("persistent workspace", () => {
     );
     const frame = view.container.querySelector(".app-frame");
     expect(frame).toHaveClass("app-frame-authenticated");
+    expect(frame).toHaveClass("app-frame-overview");
     expect(screen.getAllByRole("link", { name: "Team" })).toHaveLength(2);
     route.pathname = "/projects";
     view.rerender(
@@ -87,6 +88,8 @@ describe("persistent workspace", () => {
     );
     expect(view.container.querySelector(".app-frame")).toBe(frame);
     expect(frame).toHaveClass("app-frame-authenticated");
+    expect(frame).toHaveClass("app-frame-workspace");
+    expect(frame).not.toHaveClass("app-frame-overview");
   });
 
   it("adds an Office control for leadership roles", () => {

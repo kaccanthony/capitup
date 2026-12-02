@@ -41,6 +41,7 @@ describe("leadership office access", () => {
     expect(admin).toEqual([
       "/office/governance",
       "/office/assignments",
+      "/office/organization",
       "/office/access",
       "/office/workflows",
     ]);

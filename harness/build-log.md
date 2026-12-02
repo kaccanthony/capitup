@@ -667,3 +667,9 @@ Stop after this offline Phase 03 implementation. The exact next permitted task i
 - Removed Copywriter, Campaign Lead, Reviewer / QA, and Scheduler before the team migration was applied. Deleted `member_functional_role`, `organization_member_functional_roles`, `organization_member_functional_role_events`, their policies, grants, indexes, and `grant_member_functional_role` / `revoke_member_functional_role` from the unapplied `20261130000100_phase_08_team_management.sql`. The roster no longer returns `functionalRoles`. Team actions, schemas, types, and the Team console no longer offer those labels. Availability, organization roles, project assignments, reassignment, and temporary coverage remain.
 - `npx.cmd vitest run tests/unit/team-contracts.test.ts tests/unit/team-console.test.tsx tests/unit/office-capabilities.test.ts --pool=forks` passed: 3 files, 10 tests. `npm.cmd run typecheck` passed. ESLint on the touched TypeScript files passed. Authenticated `/team` was not opened. No migration was applied, and no commit or push was made.
 
+## 2026-12-02 - Profile, opaque subpages, and legal notices
+
+- Added unapplied `supabase/migrations/20261202000100_profile_organization_settings.sql`: profile bio, https avatar address, and theme; organization description; `update_own_profile` for the signed-in member only; `update_organization_details` for `org_admin` only. No `owner` role was added. Role tables are unchanged by these functions.
+- Added `/profile` and `/office/organization`. Overview keeps the frosted canvas; other workspace routes use solid panels. Privacy, terms, and cookies open from bottom-right buttons.
+- Focused Vitest passed: 5 files, 13 tests. `npm.cmd run typecheck` passed. ESLint on the touched files passed. `npm.cmd run build` passed and lists `/profile` and `/office/organization`. A signed-in profile save was not run. The migration was not applied.
+

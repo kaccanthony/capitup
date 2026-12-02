@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { WorkspaceFrame } from "@/features/dashboard/workspace-frame";
 import { officeCapabilities } from "@/features/office/capabilities";
+import { getProfileTheme } from "@/features/profile/data";
 import { requireActiveMembership } from "@/lib/auth/authorization";
 import { organizationRoleLabel } from "@/lib/auth/role-label";
 
@@ -11,10 +12,12 @@ export default async function WorkspaceLayout({
 }) {
   const decision = await requireActiveMembership();
   const office = officeCapabilities(decision.roles);
+  const theme = await getProfileTheme(decision.userId);
   return (
     <WorkspaceFrame
       roleLabel={organizationRoleLabel(decision.roles)}
       showOffice={office.showOffice}
+      theme={theme}
     >
       {children}
     </WorkspaceFrame>

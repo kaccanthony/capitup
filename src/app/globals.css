@@ -182,11 +182,39 @@ h3 {
   z-index: 10;
 }
 
-.app-frame-authenticated [data-workspace-content] .surface-panel,
-.app-frame-authenticated [data-workspace-content] .work-card {
+.app-frame-overview [data-workspace-content] .surface-panel,
+.app-frame-overview [data-workspace-content] .work-card {
   border-color: rgb(255 255 255 / 12%);
   background: rgb(8 9 13 / 73%);
   backdrop-filter: blur(12px);
+}
+
+.app-frame-workspace {
+  background: rgb(10 8 18 / 94%);
+  backdrop-filter: blur(8px);
+}
+
+.app-frame-workspace [data-workspace-content] .surface-panel,
+.app-frame-workspace [data-workspace-content] .work-card,
+.app-frame-workspace .team-roster-card,
+.app-frame-workspace .team-work-row,
+.app-frame-workspace .governance-page .surface-panel {
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(8 9 13 / 96%);
+  backdrop-filter: none;
+}
+
+.app-frame-authenticated[data-theme="quiet"] {
+  background: rgb(10 8 18 / 97%);
+  backdrop-filter: none;
+}
+
+.app-frame-authenticated[data-theme="quiet"] [data-workspace-content] .surface-panel,
+.app-frame-authenticated[data-theme="quiet"] [data-workspace-content] .work-card,
+.app-frame-authenticated[data-theme="quiet"] .team-roster-card,
+.app-frame-authenticated[data-theme="quiet"] .team-work-row {
+  background: rgb(8 9 13 / 98%);
+  backdrop-filter: none;
 }
 
 .team-field {
@@ -210,9 +238,9 @@ h3 {
 }
 
 .governance-page .surface-panel {
-  border-color: rgb(255 255 255 / 12%);
-  background: rgb(8 9 13 / 73%);
-  backdrop-filter: blur(12px);
+  border-color: rgb(255 255 255 / 14%);
+  background: rgb(8 9 13 / 96%);
+  backdrop-filter: none;
 }
 
 .team-work-row {
@@ -960,8 +988,9 @@ a.nav-item:hover {
   display: grid;
   min-height: 100dvh;
   place-items: center;
-  overflow: hidden;
-  padding: 1rem;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 1.5rem 1rem 6.5rem;
   isolation: isolate;
   background: transparent;
 }
@@ -1416,6 +1445,93 @@ a.nav-item:hover {
   display: none;
 }
 
+.legal-dock {
+  position: fixed;
+  z-index: 60;
+  right: max(0.75rem, env(safe-area-inset-right));
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  display: flex;
+  flex-flow: row wrap;
+  justify-content: flex-end;
+  gap: 0.35rem;
+  max-width: min(28rem, calc(100vw - 8.5rem));
+}
+
+.legal-dock__button,
+.legal-dialog__close {
+  border: 1px solid rgb(255 255 255 / 14%);
+  border-radius: 0.7rem;
+  color: var(--text-primary);
+  background: rgb(24 8 39 / 92%);
+  cursor: pointer;
+}
+
+.legal-dock__button {
+  min-height: 2rem;
+  padding: 0.3rem 0.65rem;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  text-align: right;
+}
+
+.legal-dock__button:hover,
+.legal-dialog__close:hover {
+  background: rgb(140 82 255 / 24%);
+}
+
+.legal-dock__button:focus-visible,
+.legal-dialog__close:focus-visible {
+  outline: 2px solid var(--lavender-soft);
+  outline-offset: 2px;
+}
+
+.legal-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(40rem, calc(100vw - 2rem));
+  max-height: min(36rem, calc(100dvh - 2rem));
+  padding: 1.25rem;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 1rem;
+  color: var(--text-primary);
+  background: #120814;
+}
+
+.legal-dialog::backdrop {
+  background: rgb(0 0 0 / 72%);
+}
+
+.legal-dialog h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.legal-dialog h3 {
+  margin-top: 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.legal-dialog p {
+  margin-top: 0.45rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.legal-dialog__body {
+  min-height: 0;
+  margin-top: 0.75rem;
+  overflow: auto;
+}
+
+.legal-dialog__close {
+  margin-top: 1rem;
+  min-height: 2.5rem;
+  padding: 0.4rem 0.9rem;
+}
+
 .version-visibility {
   position: fixed;
   z-index: 50;
@@ -1463,8 +1579,13 @@ a.nav-item:hover {
 }
 
 @media (max-width: 1199px) {
-  .version-visibility {
+  .version-visibility,
+  .legal-dock {
     bottom: calc(6rem + env(safe-area-inset-bottom));
+  }
+
+  .dashboard-main {
+    padding-bottom: 9rem;
   }
 }
 

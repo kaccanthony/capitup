@@ -15,6 +15,7 @@ export type MemberAvailabilityStatus =
   | "busy"
   | "delegated";
 export type MemberAvailabilityReason = "academic" | "personal" | "other";
+export type ProfileTheme = "synapse" | "quiet";
 
 export type OrganizationMembershipStatus =
   "invited" | "active" | "suspended" | "expired";
@@ -113,6 +114,7 @@ export type Database = {
           id: string;
           slug: string;
           display_name: string;
+          description: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -120,12 +122,14 @@ export type Database = {
           id?: string;
           slug: string;
           display_name: string;
+          description?: string | null;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           slug?: string;
           display_name?: string;
+          description?: string | null;
           updated_at?: string;
         };
         Relationships: NoRelationships;
@@ -170,6 +174,9 @@ export type Database = {
           user_id: string;
           display_name: string;
           institutional_identifier: string | null;
+          bio: string | null;
+          avatar_url: string | null;
+          theme: ProfileTheme;
           created_at: string;
           updated_at: string;
         };
@@ -177,12 +184,18 @@ export type Database = {
           user_id: string;
           display_name?: string;
           institutional_identifier?: string | null;
+          bio?: string | null;
+          avatar_url?: string | null;
+          theme?: ProfileTheme;
           created_at?: string;
           updated_at?: string;
         };
         Update: {
           display_name?: string;
           institutional_identifier?: string | null;
+          bio?: string | null;
+          avatar_url?: string | null;
+          theme?: ProfileTheme;
           updated_at?: string;
         };
         Relationships: NoRelationships;
@@ -1274,6 +1287,23 @@ export type Database = {
         Args: { p_project_id: string; p_membership_id: string; p_role: ProjectAssignmentRole; p_ends_at: string; p_reason: string };
         Returns: string;
       };
+      update_own_profile: {
+        Args: {
+          p_display_name: string;
+          p_bio: string | null;
+          p_avatar_url: string | null;
+          p_theme: ProfileTheme;
+        };
+        Returns: boolean;
+      };
+      update_organization_details: {
+        Args: {
+          p_organization_id: string;
+          p_display_name: string;
+          p_description: string | null;
+        };
+        Returns: boolean;
+      };
       claim_current_membership: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
@@ -1623,6 +1653,7 @@ export type Database = {
     Enums: {
       member_availability_status: MemberAvailabilityStatus;
       member_availability_reason: MemberAvailabilityReason;
+      profile_theme: ProfileTheme;
       organization_role: OrganizationRole;
       organization_membership_status: OrganizationMembershipStatus;
       allowlist_entry_status: AllowlistEntryStatus;
