@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { legalNotices, type LegalNotice } from "./notices";
 
 export function LegalNotices() {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
   const [noticeId, setNoticeId] = useState<LegalNotice["id"] | null>(null);
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const notice = legalNotices.find((item) => item.id === noticeId) ?? null;
 
   useEffect(() => {
@@ -16,20 +18,35 @@ export function LegalNotices() {
     if (!notice && dialog.open) dialog.close();
   }, [notice]);
 
+  useEffect(() => {
+    const findSlot = () => {
+      const next = document.getElementById("legal-dock-slot");
+      setSlot((current) => (current === next ? current : next));
+    };
+    findSlot();
+    const observer = new MutationObserver(findSlot);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
+
+  const dock = (
+    <div className="legal-dock" hidden={notice !== null}>
+      {legalNotices.map((item) => (
+        <button
+          className="legal-dock__button"
+          key={item.id}
+          onClick={() => setNoticeId(item.id)}
+          type="button"
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
+  );
+
   return (
     <>
-      <div className="legal-dock" hidden={notice !== null}>
-        {legalNotices.map((item) => (
-          <button
-            className="legal-dock__button"
-            key={item.id}
-            onClick={() => setNoticeId(item.id)}
-            type="button"
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      {slot ? createPortal(dock, slot) : dock}
       <dialog
         aria-labelledby={titleId}
         className="legal-dialog"

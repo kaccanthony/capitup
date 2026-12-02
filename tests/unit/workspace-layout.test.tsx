@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
 const requireMembership = vi.hoisted(() => vi.fn());
@@ -11,6 +11,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 import WorkspaceLayout from "@/app/(workspace)/layout";
 import { WorkspaceFrame } from "@/features/dashboard/workspace-frame";
 import { WorkspaceSkeleton } from "@/features/dashboard/workspace-skeleton";
+import { AvatarImage } from "@/features/profile/avatar-image";
 import { organizationRoleLabel } from "@/lib/auth/role-label";
 
 describe("persistent workspace", () => {
@@ -51,10 +52,16 @@ describe("persistent workspace", () => {
     );
     const header = view.container.querySelector("[data-workspace-header]");
     expect(screen.getByText("Welcome, Junior Officer.")).toBeVisible();
-    expect(screen.getAllByRole("link", { name: "Team" })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    expect(screen.getByRole("link", { name: "Team" })).toHaveAttribute(
+      "href",
+      "/team",
+    );
     expect(
-      screen.getByRole("link", { name: "Update my availability" }),
-    ).toHaveAttribute("href", "/team#my-availability");
+      within(header as HTMLElement).queryByRole("link", {
+        name: "Update my availability",
+      }),
+    ).toBeNull();
     view.rerender(
       <WorkspaceFrame roleLabel="Junior Officer">
         <WorkspaceSkeleton variant="captions" />
@@ -79,7 +86,11 @@ describe("persistent workspace", () => {
     const frame = view.container.querySelector(".app-frame");
     expect(frame).toHaveClass("app-frame-authenticated");
     expect(frame).toHaveClass("app-frame-overview");
-    expect(screen.getAllByRole("link", { name: "Team" })).toHaveLength(2);
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    expect(screen.getByRole("link", { name: "Team" })).toHaveAttribute(
+      "href",
+      "/team",
+    );
     route.pathname = "/projects";
     view.rerender(
       <WorkspaceFrame roleLabel="Executive">
@@ -99,12 +110,10 @@ describe("persistent workspace", () => {
         <p>Office</p>
       </WorkspaceFrame>,
     );
-    const officeLinks = screen.getAllByRole("link", { name: "Office" });
-    expect(officeLinks).toHaveLength(2);
-    for (const link of officeLinks) {
-      expect(link).toHaveAttribute("href", "/office");
-      expect(link).toHaveAttribute("aria-current", "page");
-    }
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    const officeLink = screen.getByRole("link", { name: "Office" });
+    expect(officeLink).toHaveAttribute("href", "/office");
+    expect(officeLink).toHaveAttribute("aria-current", "page");
     expect(
       screen.getByRole("link", { name: "Open leadership office" }),
     ).toHaveAttribute("href", "/office");
@@ -115,5 +124,118 @@ describe("persistent workspace", () => {
       </WorkspaceFrame>,
     );
     expect(screen.queryByRole("link", { name: "Office" })).toBeNull();
+  });
+
+  it("links to notifications from the drawer and profile menu, then restores focus on Escape", () => {
+    route.pathname = "/overview";
+    render(
+      <WorkspaceFrame
+        roleLabel="Junior Officer"
+        displayName="Ada Lovelace"
+        avatarUrl={null}
+      >
+        <p>Ready</p>
+      </WorkspaceFrame>,
+    );
+    const trigger = screen.getByRole("button", { name: "Open profile menu" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    const menu = screen.getByRole("navigation", { name: "Profile menu" });
+    expect(within(menu).getByRole("link", { name: "Profile" })).toHaveAttribute(
+      "href",
+      "/profile#avatar",
+    );
+    expect(
+      within(menu).getByRole("link", { name: "Update my availability" }),
+    ).toHaveAttribute("href", "/team#my-availability");
+    expect(
+      within(menu).getByRole("link", { name: "Notifications" }),
+    ).toHaveAttribute("href", "/notifications");
+    expect(
+      within(menu).getByRole("link", { name: "Settings" }),
+    ).toHaveAttribute("href", "/profile");
+    expect(
+      within(menu).queryByRole("link", { name: "Change profile picture" }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: /Open notifications|Close notifications/,
+      }),
+    ).toBeNull();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(trigger).toHaveFocus();
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    const drawer = screen.getByRole("navigation", {
+      name: "Primary navigation",
+    });
+    expect(
+      within(drawer).getByRole("link", { name: "Notifications" }),
+    ).toHaveAttribute("href", "/notifications");
+  });
+
+  it("marks the notifications drawer link active on its route", () => {
+    route.pathname = "/notifications";
+    render(
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <p>Notifications</p>
+      </WorkspaceFrame>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    const drawer = screen.getByRole("navigation", {
+      name: "Primary navigation",
+    });
+    expect(
+      within(drawer).getByRole("link", { name: "Notifications" }),
+    ).toHaveAttribute("aria-current", "page");
+  });
+
+  it("falls back to initials for invalid and broken avatar addresses", () => {
+    const view = render(
+      <AvatarImage
+        name="Ada Lovelace"
+        url="http://example.com/a.png"
+        className="avatar"
+      />,
+    );
+    expect(screen.getByText("AL")).toBeVisible();
+    view.rerender(
+      <AvatarImage
+        name="Ada Lovelace"
+        url="https://example.com/a.png"
+        className="avatar"
+      />,
+    );
+    fireEvent.error(view.container.querySelector("img")!);
+    expect(screen.getByText("AL")).toBeVisible();
+  });
+
+  it("keeps the profile menu closed after navigating away and back", () => {
+    route.pathname = "/overview";
+    const view = render(
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <p>Ready</p>
+      </WorkspaceFrame>,
+    );
+    const trigger = screen.getByRole("button", { name: "Open profile menu" });
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute("aria-expanded", "true");
+    route.pathname = "/team";
+    view.rerender(
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <p>Team</p>
+      </WorkspaceFrame>,
+    );
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    route.pathname = "/overview";
+    view.rerender(
+      <WorkspaceFrame roleLabel="Junior Officer">
+        <p>Overview</p>
+      </WorkspaceFrame>,
+    );
+    expect(trigger).toHaveAttribute("aria-expanded", "false");
+    expect(
+      screen.queryByRole("navigation", { name: "Profile menu" }),
+    ).toBeNull();
   });
 });

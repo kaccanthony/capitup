@@ -1,5 +1,14 @@
 import { readFile } from "node:fs/promises";
-import { describe, expect, it } from "vitest";
+import { createElement } from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const createClient = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase/browser", () => ({
+  createBrowserSupabaseClient: createClient,
+}));
+
+import { NotificationCenter } from "@/features/notifications/notification-center";
 import {
   countUnreadNotifications,
   removeNotification,
@@ -25,7 +34,88 @@ function notification(
   };
 }
 
+function mockClient(
+  rows: NotificationRow[],
+  markResult: { data: boolean; error: { message: string } | null } = {
+    data: true,
+    error: null,
+  },
+) {
+  const rpc = vi.fn().mockResolvedValue(markResult);
+  const channel = {
+    on: vi.fn().mockReturnThis(),
+    subscribe: vi.fn().mockReturnThis(),
+  };
+  createClient.mockReturnValue({
+    auth: {
+      getUser: vi.fn().mockResolvedValue({ data: { user: { id: "user-1" } } }),
+    },
+    from: vi.fn().mockReturnValue({
+      select: vi.fn().mockReturnValue({
+        order: vi.fn().mockReturnValue({
+          limit: vi.fn().mockResolvedValue({ data: rows, error: null }),
+        }),
+      }),
+    }),
+    channel: vi.fn().mockReturnValue(channel),
+    removeChannel: vi.fn(),
+    rpc,
+  });
+  return rpc;
+}
+
 describe("notification center", () => {
+  beforeEach(() => createClient.mockReset());
+
+  it("shows loading, empty, and unavailable states without a bell trigger", async () => {
+    createClient.mockReturnValueOnce({
+      auth: { getUser: () => new Promise(() => {}) },
+    });
+    const loading = render(createElement(NotificationCenter));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      "Loading notifications",
+    );
+    expect(
+      screen.queryByRole("button", { name: /Open notifications/ }),
+    ).toBeNull();
+    loading.unmount();
+
+    mockClient([]);
+    const empty = render(createElement(NotificationCenter));
+    expect(await screen.findByText("No notifications yet.")).toBeVisible();
+    empty.unmount();
+
+    createClient.mockReturnValue({
+      auth: { getUser: vi.fn().mockRejectedValue(new Error("unavailable")) },
+    });
+    render(createElement(NotificationCenter));
+    await waitFor(() =>
+      expect(screen.getByRole("status")).toHaveTextContent(
+        "Notifications are unavailable.",
+      ),
+    );
+  });
+
+  it("marks a notification read and reports a failed update", async () => {
+    const row = notification("first", "2026-11-15T01:00:00.000Z");
+    const rpc = mockClient([row]);
+    const loaded = render(createElement(NotificationCenter));
+    fireEvent.click(await screen.findByRole("button", { name: "Mark read" }));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Mark read" })).toBeNull(),
+    );
+    expect(rpc).toHaveBeenCalledWith("mark_notification_read", {
+      p_notification_id: "first",
+    });
+    loaded.unmount();
+
+    mockClient([row], { data: false, error: { message: "failed" } });
+    render(createElement(NotificationCenter));
+    fireEvent.click(await screen.findByRole("button", { name: "Mark read" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "could not be marked as read",
+    );
+  });
   it("maintains newest-first realtime state and unread totals", () => {
     const first = notification("first", "2026-11-15T01:00:00.000Z");
     const second = notification(
@@ -53,7 +143,7 @@ describe("notification center", () => {
     expect(component).toContain('.from("workflow_notifications")');
     expect(component).toContain('event: "*"');
     expect(component).toContain("filter: `recipient_user_id=eq.${user.id}`");
-    expect(component).toContain(
+    expect(component.replaceAll("\r\n", "\n")).toContain(
       'client.rpc(\n        "mark_notification_read"',
     );
     expect(migration).toContain("using (recipient_user_id = auth.uid())");

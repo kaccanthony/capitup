@@ -14,7 +14,7 @@ export function ProjectWorkspace({
   children: ReactNode;
 }) {
   return (
-    <div className="px-4 pb-24 pt-5 sm:px-7 md:px-10 md:pb-10">
+    <div className="px-4 pb-16 pt-5 sm:px-7 md:px-10 md:pb-10">
       <header className="border-b border-white/8 pb-7">
         <div className="flex flex-wrap items-end justify-between gap-5">
           <div>

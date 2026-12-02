@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { BrandMark } from "@/components/capitup/brand-mark";
 import { Button } from "@/components/ui/button";
-import { NotificationCenter } from "@/features/notifications/notification-center";
 import type {
   DashboardContent,
   DashboardData,
@@ -981,7 +980,6 @@ export function DashboardShell(props: DashboardShellProps) {
       </a>
       <div className="ambient ambient-one" aria-hidden="true" />
       <div className="ambient ambient-two" aria-hidden="true" />
-      <NotificationCenter />
 
       <div className="app-frame">
         <PrimaryNavigation view={view} />

@@ -1035,7 +1035,7 @@ function CollaborationEditor({
               action={submitSnapshot}
               className="mt-4 flex flex-wrap items-end gap-3"
             >
-              <label className="min-w-64 flex-1 text-sm font-medium">
+              <label className="w-full min-w-0 flex-1 text-sm font-medium sm:min-w-64">
                 Review workflow
                 <select className={fieldClassName} name="templateId" required>
                   {workspace.workflowTemplates.map((template) => (

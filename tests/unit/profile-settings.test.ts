@@ -1,6 +1,9 @@
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { ProfileForm } from "@/features/profile/profile-form";
 import {
   organizationDetailsInput,
   profileInput,
@@ -15,6 +18,31 @@ const migration = readFileSync(
 );
 
 describe("profile and organization settings", () => {
+  it("previews a typed HTTPS avatar and falls back to initials for an invalid address", () => {
+    render(
+      createElement(ProfileForm, {
+        profile: {
+          display_name: "Ada Lovelace",
+          bio: null,
+          avatar_url: null,
+          theme: "synapse",
+          institutional_identifier: null,
+        },
+        roles: ["junior_officer"],
+      }),
+    );
+    const field = screen.getByRole("textbox", { name: "Avatar image address" });
+    fireEvent.change(field, {
+      target: { value: "https://example.com/avatar.png" },
+    });
+    expect(
+      document.querySelector('img[src="https://example.com/avatar.png"]'),
+    ).not.toBeNull();
+    fireEvent.change(field, {
+      target: { value: "http://example.com/avatar.png" },
+    });
+    expect(screen.getByText("AL")).toBeVisible();
+  });
   it("accepts a personal profile and rejects a role change field", () => {
     const parsed = profileInput.safeParse({
       displayName: "Kent Capuno",

@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import { organizationRoleLabel } from "@/lib/auth/role-label";
 import type { OrganizationRole } from "@/types/database";
 import {
@@ -7,13 +10,9 @@ import {
 import { updateOwnProfileAction } from "./actions";
 import type { ownProfileSchema } from "./schemas";
 import type { z } from "zod";
+import { AvatarImage } from "./avatar-image";
 
 type ProfileRecord = z.infer<typeof ownProfileSchema>;
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).slice(0, 2);
-  return parts.map((part) => part[0]?.toUpperCase() ?? "").join("") || "C";
-}
 
 export function ProfileForm({
   profile,
@@ -25,30 +24,17 @@ export function ProfileForm({
   const roleText = roles
     .map((role) => organizationRoleLabel([role]))
     .join(", ");
-  const avatarIsHttps = profile.avatar_url?.startsWith("https://") ?? false;
+  const [avatarUrl, setAvatarUrl] = useState(profile.avatar_url ?? "");
+  const [displayName, setDisplayName] = useState(profile.display_name);
 
   return (
     <form action={updateOwnProfileAction} className="surface-panel space-y-5">
       <div className="flex items-center gap-4">
-        {avatarIsHttps && profile.avatar_url ? (
-          // The address is a member-supplied https image. It is not a bundled asset.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            alt=""
-            className="size-16 rounded-full object-cover"
-            height={64}
-            referrerPolicy="no-referrer"
-            src={profile.avatar_url}
-            width={64}
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid size-16 place-items-center rounded-full bg-[var(--lavender)]/30 text-sm font-semibold"
-          >
-            {initials(profile.display_name)}
-          </span>
-        )}
+        <AvatarImage
+          url={avatarUrl}
+          name={displayName}
+          className="size-16 rounded-full object-cover text-sm"
+        />
         <div>
           <h2 className="text-lg font-semibold">{profile.display_name}</h2>
           <p className="text-sm text-[var(--text-secondary)]">
@@ -61,6 +47,7 @@ export function ProfileForm({
         <input
           className={fieldClassName}
           defaultValue={profile.display_name}
+          onChange={(event) => setDisplayName(event.target.value)}
           maxLength={120}
           name="displayName"
           required
@@ -76,11 +63,12 @@ export function ProfileForm({
           rows={4}
         />
       </label>
-      <label className="block text-sm font-medium">
+      <label id="avatar" className="block scroll-mt-24 text-sm font-medium">
         Avatar image address
         <input
           className={fieldClassName}
-          defaultValue={profile.avatar_url ?? ""}
+          value={avatarUrl}
+          onChange={(event) => setAvatarUrl(event.target.value)}
           inputMode="url"
           maxLength={500}
           name="avatarUrl"

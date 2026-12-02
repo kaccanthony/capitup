@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Bell, Check, X } from "lucide-react";
+import { Check } from "lucide-react";
 import { createBrowserSupabaseClient } from "@/lib/supabase/browser";
 import {
   countUnreadNotifications,
@@ -29,8 +29,8 @@ function formatCreatedAt(value: string): string {
 
 export function NotificationCenter() {
   const [notifications, setNotifications] = useState<NotificationRow[]>([]);
-  const [open, setOpen] = useState(false);
   const [ready, setReady] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState("");
   const [pendingId, setPendingId] = useState<string | null>(null);
   const unreadCount = useMemo(
@@ -48,7 +48,11 @@ export function NotificationCenter() {
         const {
           data: { user },
         } = await client.auth.getUser();
-        if (!active || !user) return;
+        if (!active) return;
+        if (!user) {
+          setLoadFailed(true);
+          return;
+        }
 
         const { data, error: loadError } = await client
           .from("workflow_notifications")
@@ -97,7 +101,7 @@ export function NotificationCenter() {
           void client.removeChannel(channel);
         };
       } catch {
-        if (active) setReady(false);
+        if (active) setLoadFailed(true);
       }
     }
 
@@ -133,105 +137,80 @@ export function NotificationCenter() {
     }
   }
 
-  if (!ready) return null;
-
   return (
-    <div className="notification-center">
-      <button
-        className="notification-trigger"
-        type="button"
-        aria-label={
-          unreadCount === 0
-            ? "Open notifications"
-            : `Open notifications, ${unreadCount} unread`
-        }
-        aria-expanded={open}
-        aria-controls="notification-center-panel"
-        onClick={() => setOpen((current) => !current)}
-      >
-        <Bell aria-hidden="true" className="size-5" />
-        {unreadCount > 0 && (
-          <span className="notification-count" aria-hidden="true">
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
-      </button>
+    <section
+      className="notification-panel"
+      aria-labelledby="notification-center-title"
+    >
+      <div className="notification-panel-header">
+        <div>
+          <p className="eyebrow">Updates</p>
+          <h2 id="notification-center-title">Recent updates</h2>
+        </div>
+      </div>
 
-      {open && (
-        <section
-          id="notification-center-panel"
-          className="notification-panel"
-          aria-labelledby="notification-center-title"
-        >
-          <div className="notification-panel-header">
-            <div>
-              <p className="eyebrow">Updates</p>
-              <h2 id="notification-center-title">Notifications</h2>
-            </div>
-            <button
-              className="icon-button"
-              type="button"
-              aria-label="Close notifications"
-              onClick={() => setOpen(false)}
-            >
-              <X aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-
-          <p className="notification-summary" aria-live="polite">
-            {unreadCount === 0
-              ? "You are all caught up."
-              : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`}
-          </p>
-
-          {error && (
-            <p className="notification-error" role="alert">
-              {error}
-            </p>
-          )}
-
-          {notifications.length === 0 ? (
-            <p className="notification-empty">No notifications yet.</p>
-          ) : (
-            <ul className="notification-list">
-              {notifications.map((notification) => (
-                <li
-                  className={
-                    notification.read_at
-                      ? "notification-item"
-                      : "notification-item notification-item-unread"
-                  }
-                  key={notification.id}
-                >
-                  <div className="min-w-0">
-                    <p className="notification-title">
-                      {notificationLabels[notification.kind] ??
-                        notification.kind.replaceAll("_", " ")}
-                    </p>
-                    <time
-                      className="notification-time"
-                      dateTime={notification.created_at}
-                    >
-                      {formatCreatedAt(notification.created_at)}
-                    </time>
-                  </div>
-                  {!notification.read_at && (
-                    <button
-                      className="notification-read-button"
-                      type="button"
-                      disabled={pendingId === notification.id}
-                      onClick={() => void markRead(notification.id)}
-                    >
-                      <Check aria-hidden="true" className="size-3.5" />
-                      {pendingId === notification.id ? "Saving…" : "Mark read"}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+      {!ready && (
+        <p className="notification-summary" role="status">
+          {loadFailed
+            ? "Notifications are unavailable."
+            : "Loading notifications…"}
+        </p>
       )}
-    </div>
+      {ready && (
+        <p className="notification-summary" aria-live="polite">
+          {unreadCount === 0
+            ? "You are all caught up."
+            : `${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}`}
+        </p>
+      )}
+
+      {error && (
+        <p className="notification-error" role="alert">
+          {error}
+        </p>
+      )}
+
+      {ready &&
+        (notifications.length === 0 ? (
+          <p className="notification-empty">No notifications yet.</p>
+        ) : (
+          <ul className="notification-list">
+            {notifications.map((notification) => (
+              <li
+                className={
+                  notification.read_at
+                    ? "notification-item"
+                    : "notification-item notification-item-unread"
+                }
+                key={notification.id}
+              >
+                <div className="min-w-0">
+                  <p className="notification-title">
+                    {notificationLabels[notification.kind] ??
+                      notification.kind.replaceAll("_", " ")}
+                  </p>
+                  <time
+                    className="notification-time"
+                    dateTime={notification.created_at}
+                  >
+                    {formatCreatedAt(notification.created_at)}
+                  </time>
+                </div>
+                {!notification.read_at && (
+                  <button
+                    className="notification-read-button"
+                    type="button"
+                    disabled={pendingId === notification.id}
+                    onClick={() => void markRead(notification.id)}
+                  >
+                    <Check aria-hidden="true" className="size-3.5" />
+                    {pendingId === notification.id ? "Saving…" : "Mark read"}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        ))}
+    </section>
   );
 }
