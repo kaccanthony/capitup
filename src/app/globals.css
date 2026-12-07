@@ -172,12 +172,19 @@ h3 {
 .app-frame-authenticated {
   background: transparent;
   backdrop-filter: none;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .app-frame-authenticated > .workspace-column,
 .app-frame-authenticated [data-workspace-content],
 .app-frame-authenticated [data-workspace-content] main {
   background: transparent;
+}
+
+.app-frame-authenticated > .workspace-column {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
 }
 
 .app-frame-authenticated [data-workspace-content] {
@@ -308,15 +315,60 @@ h3 {
 }
 
 .workspace-header-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  width: 100%;
+  min-width: 0;
   align-items: center;
-  gap: 1rem;
-  margin-top: 3.5rem;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.logo-slot,
+.workspace-header-actions {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.workspace-header-copy {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.workspace-header-title {
+  overflow-wrap: anywhere;
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.workspace-header-account {
+  margin-top: 0.35rem;
+  min-width: 0;
+}
+
+.workspace-header-account a {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: top;
+}
+
+.workspace-stage {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
 }
 
 .app-frame-authenticated .dashboard-header {
-  padding-top: calc(var(--workspace-header-top) + env(safe-area-inset-top));
+  position: relative;
+  z-index: 40;
+  padding-top: calc(1.25rem + env(safe-area-inset-top));
 }
 
 .profile-menu {
@@ -381,16 +433,8 @@ h3 {
 }
 
 .logo-toggle {
-  position: absolute;
-  z-index: 80;
-  top: calc(
-    var(--workspace-outer-padding) + var(--workspace-header-top) +
-      env(safe-area-inset-top) + 1px
-  );
-  left: max(
-    calc(var(--workspace-outer-padding) + var(--workspace-header-gutter) + 1px),
-    calc(50% - 780px + var(--workspace-header-gutter) + 1px)
-  );
+  position: relative;
+  z-index: 1;
   display: grid;
   padding: 0;
   border: 0;
@@ -399,9 +443,14 @@ h3 {
   cursor: pointer;
 }
 
+.logo-toggle:focus-visible {
+  outline: 2px solid var(--lavender-soft);
+  outline-offset: 3px;
+}
+
 .nav-backdrop {
-  position: fixed;
-  z-index: 65;
+  position: absolute;
+  z-index: 20;
   inset: 0;
   border: 0;
   background: rgb(0 0 0 / 48%);
@@ -417,16 +466,16 @@ h3 {
 }
 
 .nav-drawer {
-  position: fixed;
-  z-index: 70;
+  position: absolute;
+  z-index: 30;
   top: 0;
   bottom: 0;
   left: 0;
   display: flex;
-  width: min(18.5rem, calc(100vw - 3.25rem));
+  width: min(18.5rem, calc(100% - 2.5rem));
   flex-direction: column;
   gap: 0.75rem;
-  padding: 4.75rem 0.85rem calc(1rem + env(safe-area-inset-bottom));
+  padding: 1rem 0.85rem calc(1rem + env(safe-area-inset-bottom));
   overflow: auto;
   border-right: 1px solid rgb(255 255 255 / 12%);
   background: rgb(12 6 20 / 97%);
@@ -1283,6 +1332,10 @@ a.nav-item:hover {
 }
 
 @media (min-width: 640px) {
+  .workspace-header-title {
+    font-size: 1.25rem;
+  }
+
   .app-background {
     --workspace-header-gutter: 2rem;
   }
@@ -1335,6 +1388,10 @@ a.nav-item:hover {
     padding-bottom: 2rem;
   }
 
+  .app-frame-authenticated .dashboard-header {
+    padding-top: calc(2rem + env(safe-area-inset-top));
+  }
+
   .dashboard-main {
     padding-top: 2rem;
   }
@@ -1376,6 +1433,10 @@ a.nav-item:hover {
 
   .dashboard-header {
     padding-top: 2.75rem;
+  }
+
+  .app-frame-authenticated .dashboard-header {
+    padding-top: calc(2.75rem + env(safe-area-inset-top));
   }
 
   .dashboard-main {
@@ -1455,6 +1516,10 @@ a.nav-item:hover {
     padding-left: 1rem;
   }
 
+  .workspace-header-row {
+    gap: 0.65rem;
+  }
+
   .dashboard-main h1,
   .surface-panel > h1 {
     font-size: 1.65rem;
@@ -1464,6 +1529,18 @@ a.nav-item:hover {
 
   .surface-panel {
     padding: 1rem;
+  }
+
+  .governance-page > .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .governance-page > .grid > * {
+    min-width: 0;
+  }
+
+  .governance-page .surface-panel > .flex.items-center.justify-between {
+    flex-wrap: wrap;
   }
 
   .team-work-row {
@@ -1772,6 +1849,7 @@ a.nav-item:hover {
   flex-direction: column;
   width: min(40rem, calc(100vw - 2rem));
   max-height: min(36rem, calc(100dvh - 2rem));
+  margin: auto;
   padding: 1.25rem;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 16%);

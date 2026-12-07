@@ -6,7 +6,7 @@ describe("VersionVisibilityToggle", () => {
   it("shows the exact version and an accessible hide button by default", () => {
     render(<VersionVisibilityToggle />);
 
-    expect(screen.getByText("V 0.8")).toBeVisible();
+    expect(screen.getByText("0.9.1")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Hide version number" }),
     ).toHaveAttribute("aria-pressed", "true");
@@ -18,14 +18,14 @@ describe("VersionVisibilityToggle", () => {
     fireEvent.click(
       screen.getByRole("button", { name: "Hide version number" }),
     );
-    expect(screen.queryByText("V 0.8")).not.toBeInTheDocument();
+    expect(screen.queryByText("0.9.1")).not.toBeInTheDocument();
     const showButton = screen.getByRole("button", {
       name: "Show version number",
     });
     expect(showButton).toHaveAttribute("aria-pressed", "false");
 
     fireEvent.click(showButton);
-    expect(screen.getByText("V 0.8")).toBeVisible();
+    expect(screen.getByText("0.9.1")).toBeVisible();
     expect(
       screen.getByRole("button", { name: "Hide version number" }),
     ).toBeInTheDocument();

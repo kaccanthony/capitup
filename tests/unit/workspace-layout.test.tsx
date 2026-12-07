@@ -53,6 +53,7 @@ describe("persistent workspace", () => {
     const header = view.container.querySelector<HTMLElement>(
       "[data-workspace-header]",
     );
+    expect(header?.querySelector(".logo-slot .logo-toggle")).not.toBeNull();
     expect(screen.getByText("Welcome, Junior Officer.")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
     fireEvent.click(view.container.querySelector(".logo-toggle")!);

@@ -131,56 +131,6 @@ export function WorkspaceFrame({
       <a className="skip-link" href="#main-content">
         Skip to workspace
       </a>
-      <button
-        type="button"
-        className="logo-toggle"
-        aria-expanded={open}
-        aria-controls="workspace-nav"
-        aria-label={open ? "Hide navigation" : "Show navigation"}
-        onClick={toggleNav}
-      >
-        <BrandMark compact />
-      </button>
-      <button
-        type="button"
-        className={open ? "nav-backdrop nav-backdrop-open" : "nav-backdrop"}
-        aria-label="Hide navigation"
-        aria-hidden={!open}
-        tabIndex={open ? 0 : -1}
-        onClick={() => setOpen(false)}
-      />
-      <nav
-        id="workspace-nav"
-        className={open ? "nav-drawer nav-drawer-open" : "nav-drawer"}
-        aria-label="Primary navigation"
-        inert={!open}
-      >
-        <p className="eyebrow">Navigate</p>
-        <div className="nav-drawer-links">
-          {navigation.map((item) => {
-            const Icon = item.icon;
-            const active = item.href === activeHref;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={active ? "page" : undefined}
-                className={`nav-drawer-link ${active ? "nav-drawer-link-active" : ""}`}
-                onClick={() => {
-                  if (!prefersOpenNav()) setOpen(false);
-                }}
-              >
-                <Icon aria-hidden="true" className="size-5" strokeWidth={1.7} />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </div>
-        <div className="nav-drawer-logout">
-          <LogoutButton />
-        </div>
-        <div id="legal-dock-slot" className="nav-drawer-legal" />
-      </nav>
       <div
         className={`app-frame app-frame-authenticated ${overview ? "app-frame-overview" : "app-frame-workspace"}`}
         data-theme={theme}
@@ -188,17 +138,26 @@ export function WorkspaceFrame({
       >
         <div className="workspace-column min-w-0">
           <header className="dashboard-header" data-workspace-header>
-            <div className="workspace-header-row">
-              <div className="min-w-0">
+            <div className="workspace-header-row flex w-full items-center justify-between">
+              <div className="logo-slot">
+                <button
+                  type="button"
+                  className="logo-toggle"
+                  aria-expanded={open}
+                  aria-controls="workspace-nav"
+                  aria-label={open ? "Hide navigation" : "Show navigation"}
+                  onClick={toggleNav}
+                >
+                  <BrandMark compact />
+                </button>
+              </div>
+              <div className="workspace-header-copy">
                 <p className="eyebrow">Your workspace</p>
-                <p className="text-lg font-semibold tracking-tight sm:text-xl">
+                <p className="workspace-header-title">
                   Welcome, {roleLabel}.
                 </p>
                 {showOffice && (
-                  <nav
-                    aria-label="Account"
-                    className="mt-2 flex flex-wrap gap-x-3 gap-y-1"
-                  >
+                  <nav aria-label="Account" className="workspace-header-account">
                     <Link
                       href="/office"
                       className="text-xs text-[var(--lavender-soft)] hover:underline"
@@ -262,7 +221,53 @@ export function WorkspaceFrame({
               </div>
             </div>
           </header>
-          <div data-workspace-content>{children}</div>
+          <div className="workspace-stage">
+            <button
+              type="button"
+              className={open ? "nav-backdrop nav-backdrop-open" : "nav-backdrop"}
+              aria-label="Hide navigation"
+              aria-hidden={!open}
+              tabIndex={open ? 0 : -1}
+              onClick={() => setOpen(false)}
+            />
+            <nav
+              id="workspace-nav"
+              className={open ? "nav-drawer nav-drawer-open" : "nav-drawer"}
+              aria-label="Primary navigation"
+              inert={!open}
+            >
+              <p className="eyebrow">Navigate</p>
+              <div className="nav-drawer-links">
+                {navigation.map((item) => {
+                  const Icon = item.icon;
+                  const active = item.href === activeHref;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={`nav-drawer-link ${active ? "nav-drawer-link-active" : ""}`}
+                      onClick={() => {
+                        if (!prefersOpenNav()) setOpen(false);
+                      }}
+                    >
+                      <Icon
+                        aria-hidden="true"
+                        className="size-5"
+                        strokeWidth={1.7}
+                      />
+                      <span>{item.label}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+              <div className="nav-drawer-logout">
+                <LogoutButton />
+              </div>
+              <div id="legal-dock-slot" className="nav-drawer-legal" />
+            </nav>
+            <div data-workspace-content>{children}</div>
+          </div>
         </div>
       </div>
     </div>
