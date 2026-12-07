@@ -9,7 +9,7 @@ vi.mock("@/lib/auth/authorization", () => ({
 vi.mock("next/navigation", () => ({ usePathname: () => route.pathname }));
 
 import WorkspaceLayout from "@/app/(workspace)/layout";
-import { WorkspaceFrame } from "@/features/dashboard/workspace-frame";
+import { WorkspaceFrame } from "@/components/capitup/workspace-frame";
 import { WorkspaceSkeleton } from "@/features/dashboard/workspace-skeleton";
 import { AvatarImage } from "@/features/profile/avatar-image";
 import { organizationRoleLabel } from "@/lib/auth/role-label";
@@ -50,8 +50,15 @@ describe("persistent workspace", () => {
         <p>Overview content</p>
       </WorkspaceFrame>,
     );
-    const header = view.container.querySelector("[data-workspace-header]");
+    const header = view.container.querySelector<HTMLElement>(
+      "[data-workspace-header]",
+    );
     expect(screen.getByText("Welcome, Junior Officer.")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
+    fireEvent.click(view.container.querySelector(".logo-toggle")!);
+    expect(
+      screen.getByRole("button", { name: "Show navigation" }),
+    ).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(screen.getByRole("button", { name: "Show navigation" }));
     expect(screen.getByRole("link", { name: "Team" })).toHaveAttribute(
       "href",

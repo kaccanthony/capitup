@@ -37,12 +37,18 @@ function fakeClient({
     table: string;
     filters: Array<[string, string, unknown]>;
     exactCount: boolean;
+    orders: Array<[string, boolean]>;
+    limit: number | null;
+    cursorFilter: string | null;
   }> = [];
   const from = vi.fn((table: string) => {
-    const read = {
+    const read: (typeof reads)[number] = {
       table,
       filters: [] as Array<[string, string, unknown]>,
       exactCount: false,
+      orders: [],
+      limit: null,
+      cursorFilter: null,
     };
     reads.push(read);
     const response = (): QueryResponse => {
@@ -88,7 +94,11 @@ function fakeClient({
               ),
             )
           : content;
-      return { data: rows, error: null, count: rows.length };
+      return {
+        data: read.limit === null ? rows : rows.slice(0, read.limit),
+        error: null,
+        count: rows.length,
+      };
     };
     const query = {
       select: (_columns: string, options?: { count?: string }) => {
@@ -111,8 +121,18 @@ function fakeClient({
         read.filters.push(["is", column, value]);
         return query;
       },
-      order: () => query,
-      limit: () => query,
+      order: (column: string, options: { ascending: boolean }) => {
+        read.orders.push([column, options.ascending]);
+        return query;
+      },
+      limit: (value: number) => {
+        read.limit = value;
+        return query;
+      },
+      or: (value: string) => {
+        read.cursorFilter = value;
+        return query;
+      },
       maybeSingle: () => Promise.resolve(response()),
       then: (
         resolve: (value: QueryResponse) => unknown,
@@ -138,6 +158,67 @@ function fakeClient({
 beforeEach(() => vi.clearAllMocks());
 
 describe("authenticated dashboard data", () => {
+  it("returns an exact total and a deterministic eight-row archive page with a cursor", async () => {
+    const updatedAt = "2026-11-29T00:00:00.000Z";
+    const archived = Array.from({ length: 9 }, (_, index) => ({
+      id: `00000000-0000-4000-8000-${String(9 - index).padStart(12, "0")}`,
+      project_id: "project-1",
+      title: `Archived ${index + 1}`,
+      status: "archived",
+      updated_at: updatedAt,
+      scheduled_publication_at: null,
+    }));
+    const { client, reads } = fakeClient({ content: archived });
+    createClient.mockResolvedValue(client);
+
+    const firstPage = await getDashboardData(decision, { archiveCursor: null });
+
+    expect(firstPage).toMatchObject({
+      kind: "ready",
+      archivedCount: 9,
+      archivePage: {
+        total: 9,
+        items: archived.slice(0, 8).map((item) => ({ id: item.id })),
+      },
+    });
+    if (firstPage.kind !== "ready") throw new Error("archive query failed");
+    expect(firstPage.archivePage?.nextCursor).toBeTruthy();
+    const archiveRead = reads.find(
+      (read) => read.table === "content_items" && read.limit === 9,
+    );
+    expect(archiveRead?.orders).toEqual([
+      ["updated_at", false],
+      ["id", false],
+    ]);
+
+    const nextCursor = Buffer.from(
+      firstPage.archivePage!.nextCursor!,
+      "base64url",
+    ).toString("utf8");
+    expect(JSON.parse(nextCursor)).toEqual({
+      updatedAt,
+      id: archived[7].id,
+    });
+    const nextPage = await getDashboardData(decision, {
+      archiveCursor: firstPage.archivePage!.nextCursor,
+    });
+    expect(nextPage).toMatchObject({ kind: "ready", archivedCount: 9 });
+    const cursorRead = reads.find((read) => read.cursorFilter !== null);
+    expect(cursorRead?.cursorFilter).toContain(`id.lt.${archived[7].id}`);
+  });
+
+  it("rejects malformed archive cursors", async () => {
+    const { client, reads } = fakeClient();
+    createClient.mockResolvedValue(client);
+
+    await expect(
+      getDashboardData(decision, { archiveCursor: "not-a-cursor" }),
+    ).resolves.toEqual({ kind: "error" });
+    expect(reads.filter((read) => read.table === "content_items")).toHaveLength(
+      0,
+    );
+  });
+
   it("returns real zero counts and no fixture rows for successful empty queries", async () => {
     const { client, reads } = fakeClient();
     createClient.mockResolvedValue(client);

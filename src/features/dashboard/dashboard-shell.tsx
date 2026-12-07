@@ -954,11 +954,21 @@ function AuthenticatedDashboard({
               />
             )}
             {view === "archive" && (
-              <AccessibleContent
-                title={`Archived captions (${data.archivedCount})`}
-                emptyMessage="No archived captions are available."
-                items={data.archivedContent}
-              />
+              <>
+                <AccessibleContent
+                  title={`Archived captions (${data.archivePage?.total ?? data.archivedCount})`}
+                  emptyMessage="No archived captions are available."
+                  items={data.archivePage?.items ?? data.archivedContent}
+                />
+                {data.archivePage?.nextCursor && (
+                  <Link
+                    href={`/archive?cursor=${encodeURIComponent(data.archivePage.nextCursor)}`}
+                    className="inline-flex min-h-10 items-center rounded-md border px-4 text-sm font-medium"
+                  >
+                    Next page
+                  </Link>
+                )}
+              </>
             )}
           </>
         )}

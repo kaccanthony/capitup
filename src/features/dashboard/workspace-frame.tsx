@@ -40,6 +40,8 @@ export function WorkspaceFrame({
   theme = "synapse",
   displayName = null,
   avatarUrl = null,
+  userId,
+  initialUnreadCount = null,
 }: {
   children: ReactNode;
   roleLabel: string;
@@ -47,6 +49,8 @@ export function WorkspaceFrame({
   theme?: ProfileTheme;
   displayName?: string | null;
   avatarUrl?: string | null;
+  userId?: string;
+  initialUnreadCount?: number | null;
 }) {
   const pathname = usePathname();
   const overview = pathname === "/overview";
@@ -119,7 +123,11 @@ export function WorkspaceFrame({
   const toggleNav = () => setOpen((current) => !current);
 
   return (
-    <div className="app-background">
+    <div
+      className="app-background"
+      data-user-id={userId}
+      data-initial-unread-count={initialUnreadCount ?? undefined}
+    >
       <a className="skip-link" href="#main-content">
         Skip to workspace
       </a>
